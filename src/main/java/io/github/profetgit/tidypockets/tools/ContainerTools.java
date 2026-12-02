@@ -49,7 +49,14 @@ public final class ContainerTools {
         refocus = false;
         LocalPlayer p = Minecraft.getInstance().player;
         TidyConfig cfg = TidyConfig.get();
-        if (p == null || !Inv.isStorage(screen.getMenu())) return;
+        if (p == null) return;
+        if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && cfg.containerButtons && cfg.quickStack) {
+            AbstractContainerScreenAccessor ia = (AbstractContainerScreenAccessor) screen;
+            button((ScreenInvoker) screen, ia.tidypockets$left() + ia.tidypockets$width() - 7 - 11, ia.tidypockets$top() + 4, "quickstack",
+                () -> io.github.profetgit.tidypockets.screen.ScreenInput.quickStack(screen));
+            return;
+        }
+        if (!Inv.isStorage(screen.getMenu())) return;
         AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
         ScreenInvoker inv = (ScreenInvoker) screen;
         int x = a.tidypockets$left() + a.tidypockets$width() - 7 - 11, y = a.tidypockets$top() + 4;

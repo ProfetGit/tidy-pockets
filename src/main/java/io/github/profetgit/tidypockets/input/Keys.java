@@ -31,7 +31,9 @@ public final class Keys {
     public static final KeyMapping DEPOSIT = new KeyMapping("key.tidypockets.deposit", InputConstants.UNKNOWN.getValue(), CATEGORY);
     public static final KeyMapping RESTOCK = new KeyMapping("key.tidypockets.restock", InputConstants.UNKNOWN.getValue(), CATEGORY);
 
-    public static final List<KeyMapping> ALL = List.of(SORT, LOCK, PALETTE, SEARCH, DEPOSIT, RESTOCK);
+    public static final KeyMapping QUICK_STACK = new KeyMapping("key.tidypockets.quickstack", InputConstants.KEY_Z, CATEGORY);
+
+    public static final List<KeyMapping> ALL = List.of(SORT, LOCK, PALETTE, SEARCH, DEPOSIT, RESTOCK, QUICK_STACK);
 
     private Keys() {}
 }

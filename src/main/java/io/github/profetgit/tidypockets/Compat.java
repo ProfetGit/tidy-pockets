@@ -30,6 +30,38 @@ public final class Compat {
     /*public static final boolean HAS_MENU_BLUR = false;
     *///?}
 
+    /** How far the player can reach a block. */
+    public static double blockRange(net.minecraft.world.entity.player.Player p) {
+        //? if >=1.20.5 {
+        return p.blockInteractionRange();
+        //?} else {
+        /*return Minecraft.getInstance().gameMode.getPickRange();
+        *///?}
+    }
+
+    /** Whether the block is within the player's reach. */
+    public static boolean inBlockRange(net.minecraft.world.entity.player.Player p, net.minecraft.core.BlockPos pos) {
+        //? if >=1.21.9 {
+        return p.isWithinBlockInteractionRange(pos, 0.0);
+        //?} else if >=1.20.5 {
+        /*return p.canInteractWithBlock(pos, 0.0);
+        *///?} else {
+        /*double r = blockRange(p);
+        return new net.minecraft.world.phys.AABB(pos).distanceToSqr(p.getEyePosition()) <= r * r;
+        *///?}
+    }
+
+    /** The space a shulker box lid needs to open, in world coordinates. */
+    public static net.minecraft.world.phys.AABB shulkerLidBox(net.minecraft.core.BlockPos pos, net.minecraft.core.Direction facing) {
+        //? if >=1.21.4 {
+        return net.minecraft.world.entity.monster.Shulker.getProgressDeltaAabb(1.0F, facing, 0.0F, 0.5F, net.minecraft.world.phys.Vec3.atBottomCenterOf(pos));
+        //?} else if >=1.21 {
+        /*return net.minecraft.world.entity.monster.Shulker.getProgressDeltaAabb(1.0F, facing, 0.0F, 0.5F).move(pos);
+        *///?} else {
+        /*return net.minecraft.world.entity.monster.Shulker.getProgressDeltaAabb(facing, 0.0F, 0.5F).move(pos);
+        *///?}
+    }
+
     public static boolean isKeyDown(int key) {
         //? if >=26.3 {
         return InputConstants.isKeyDown(key);

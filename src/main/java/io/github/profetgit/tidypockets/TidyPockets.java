@@ -29,11 +29,21 @@ public final class TidyPockets {
         return platform;
     }
 
+    private static void quickStackKey(Minecraft mc) {
+        if (mc.player == null) return;
+        boolean free = mc.gui.screen() == null;
+        while (io.github.profetgit.tidypockets.input.Keys.QUICK_STACK.consumeClick()) {
+            if (free) io.github.profetgit.tidypockets.quickstack.QuickStackRunner.start(mc);
+        }
+    }
+
     public static void clientTick(Minecraft mc) {
         ClickSender.tick();
         Refill.tick(mc);
         io.github.profetgit.tidypockets.palette.RandomPlace.tick();
         io.github.profetgit.tidypockets.palette.Palette.tick(mc);
+        io.github.profetgit.tidypockets.quickstack.QuickStackRunner.tick(mc);
+        quickStackKey(mc);
         io.github.profetgit.tidypockets.lock.SlotLocks.tick(mc.player);
         if (platform.isModLoaded("controlify")) io.github.profetgit.tidypockets.compat.ControlifyCompat.tick(mc);
         if (SelfTest.active()) SelfTest.onClientTick(mc);

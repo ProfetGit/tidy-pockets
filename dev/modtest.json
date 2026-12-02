@@ -170,5 +170,491 @@
         "yet_another_config_lib_v3-*.jar"
       ]
     }
+  },
+  "mp": {
+    "cases": {
+      "quickstack_lat": {
+        "server": "vanilla",
+        "clients": [
+          {
+            "user": "PocketTester",
+            "role": "pilot",
+            "seconds": 120,
+            "vars": {
+              "mode": "mp-quickstack"
+            },
+            "props": {
+              "tidypockets.qs.safe": "false"
+            },
+            "latency_ms": 150
+          }
+        ],
+        "steps": [
+          {
+            "wait": "PocketTester joined the game",
+            "timeout": 120,
+            "sleep": 1,
+            "send": [
+              "gamerule advance_time false",
+              "time set 6000",
+              "gamerule spawn_monsters false",
+              "gamerule spawn_mobs false",
+              "gamemode survival PocketTester",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "setblock -2 -60 2 chest",
+              "setblock 2 -60 2 trapped_chest",
+              "setblock 0 -60 3 barrel",
+              "setblock 0 -60 20 chest",
+              "setblock -4 -60 -1 chest[facing=south,type=right]",
+              "setblock -3 -60 -1 chest[facing=south,type=left]",
+              "setblock 3 -60 -1 shulker_box",
+              "item replace block -2 -60 2 container.0 with stone",
+              "item replace block -2 -60 2 container.1 with dirt",
+              "item replace block 2 -60 2 container.0 with torch",
+              "item replace block 0 -60 3 container.0 with bread",
+              "item replace block 0 -60 20 container.0 with apple",
+              "item replace block -4 -60 -1 container.3 with cobblestone",
+              "item replace block 3 -60 -1 container.0 with iron_ingot",
+              "item replace entity PocketTester inventory.1 with stone 20",
+              "item replace entity PocketTester inventory.2 with dirt 5",
+              "item replace entity PocketTester inventory.3 with torch 10",
+              "item replace entity PocketTester inventory.4 with bread 3",
+              "item replace entity PocketTester inventory.5 with apple 4",
+              "item replace entity PocketTester inventory.6 with stone 7",
+              "item replace entity PocketTester inventory.7 with stone 9",
+              "item replace entity PocketTester inventory.8 with cobblestone 6",
+              "item replace entity PocketTester inventory.9 with iron_ingot 5",
+              "item replace entity PocketTester hotbar.0 with stone 30"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "QS_DONE",
+            "timeout": 120
+          },
+          {
+            "name": "server/chest1_stone28_dirt6",
+            "send": [
+              "data get block -2 -60 2 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 28,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:stone\"\\},\\ \\{count:\\ 6,\\ Slot:\\ 1b,\\ id:\\ \"minecraft:dirt\"\\}\\]"
+          },
+          {
+            "name": "server/trapped_skipped",
+            "send": [
+              "data get block 2 -60 2 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 1,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:torch\"\\}\\]"
+          },
+          {
+            "name": "server/barrel_bread4",
+            "send": [
+              "data get block 0 -60 3 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 4,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:bread\"\\}\\]"
+          },
+          {
+            "name": "server/far_chest_untouched",
+            "send": [
+              "data get block 0 -60 20 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 1,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:apple\"\\}\\]"
+          },
+          {
+            "name": "server/double_cobble7",
+            "send": [
+              "data get block -4 -60 -1 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 7,\\ Slot:\\ 3b,\\ id:\\ \"minecraft:cobblestone\"\\}\\]"
+          },
+          {
+            "name": "server/shulker_iron6",
+            "send": [
+              "data get block 3 -60 -1 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 6,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:iron_ingot\"\\}\\]"
+          },
+          {
+            "name": "server/player_inventory",
+            "send": [
+              "data get entity PocketTester Inventory"
+            ],
+            "expect": "has\\ the\\ following\\ entity\\ data:\\ \\[\\{count:\\ 30,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:stone\"\\},\\ \\{count:\\ 10,\\ Slot:\\ 12b,\\ id:\\ \"minecraft:torch\"\\},\\ \\{count:\\ 4,\\ Slot:\\ 14b,\\ id:\\ \"minecraft:apple\"\\},\\ \\{count:\\ 9,\\ Slot:\\ 16b,\\ id:\\ \"minecraft:stone\"\\}\\]"
+          },
+          {
+            "name": "server/barrel_closed",
+            "test": "execute if block 0 -60 3 barrel[open=false]"
+          }
+        ],
+        "checks": [
+          {
+            "name": "server/no_antiCheat",
+            "absent": "moved too quickly|moved wrongly|Packet flooding|too fast|Kicked|[Ii]nvalid (container|click)|Ignoring click|out of sync"
+          }
+        ]
+      },
+      "quickstack_safe_lat": {
+        "server": "vanilla",
+        "clients": [
+          {
+            "user": "PocketTester",
+            "role": "pilot",
+            "seconds": 120,
+            "vars": {
+              "mode": "mp-quickstack"
+            },
+            "props": {
+              "tidypockets.qs.safe": "true"
+            },
+            "latency_ms": 150
+          }
+        ],
+        "steps": [
+          {
+            "wait": "PocketTester joined the game",
+            "timeout": 120,
+            "sleep": 1,
+            "send": [
+              "gamerule advance_time false",
+              "time set 6000",
+              "gamerule spawn_monsters false",
+              "gamerule spawn_mobs false",
+              "gamemode survival PocketTester",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "setblock -2 -60 2 chest",
+              "setblock 2 -60 2 trapped_chest",
+              "setblock 0 -60 3 barrel",
+              "setblock 0 -60 20 chest",
+              "setblock -4 -60 -1 chest[facing=south,type=right]",
+              "setblock -3 -60 -1 chest[facing=south,type=left]",
+              "setblock 3 -60 -1 shulker_box",
+              "item replace block -2 -60 2 container.0 with stone",
+              "item replace block -2 -60 2 container.1 with dirt",
+              "item replace block 2 -60 2 container.0 with torch",
+              "item replace block 0 -60 3 container.0 with bread",
+              "item replace block 0 -60 20 container.0 with apple",
+              "item replace block -4 -60 -1 container.3 with cobblestone",
+              "item replace block 3 -60 -1 container.0 with iron_ingot",
+              "item replace entity PocketTester inventory.1 with stone 20",
+              "item replace entity PocketTester inventory.2 with dirt 5",
+              "item replace entity PocketTester inventory.3 with torch 10",
+              "item replace entity PocketTester inventory.4 with bread 3",
+              "item replace entity PocketTester inventory.5 with apple 4",
+              "item replace entity PocketTester inventory.6 with stone 7",
+              "item replace entity PocketTester inventory.7 with stone 9",
+              "item replace entity PocketTester inventory.8 with cobblestone 6",
+              "item replace entity PocketTester inventory.9 with iron_ingot 5",
+              "item replace entity PocketTester hotbar.0 with stone 30"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "QS_DONE",
+            "timeout": 120
+          },
+          {
+            "name": "server/chest1_stone28_dirt6",
+            "send": [
+              "data get block -2 -60 2 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 28,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:stone\"\\},\\ \\{count:\\ 6,\\ Slot:\\ 1b,\\ id:\\ \"minecraft:dirt\"\\}\\]"
+          },
+          {
+            "name": "server/trapped_skipped",
+            "send": [
+              "data get block 2 -60 2 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 1,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:torch\"\\}\\]"
+          },
+          {
+            "name": "server/barrel_bread4",
+            "send": [
+              "data get block 0 -60 3 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 4,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:bread\"\\}\\]"
+          },
+          {
+            "name": "server/far_chest_untouched",
+            "send": [
+              "data get block 0 -60 20 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 1,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:apple\"\\}\\]"
+          },
+          {
+            "name": "server/double_cobble7",
+            "send": [
+              "data get block -4 -60 -1 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 7,\\ Slot:\\ 3b,\\ id:\\ \"minecraft:cobblestone\"\\}\\]"
+          },
+          {
+            "name": "server/shulker_iron6",
+            "send": [
+              "data get block 3 -60 -1 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 6,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:iron_ingot\"\\}\\]"
+          },
+          {
+            "name": "server/player_inventory",
+            "send": [
+              "data get entity PocketTester Inventory"
+            ],
+            "expect": "has\\ the\\ following\\ entity\\ data:\\ \\[\\{count:\\ 30,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:stone\"\\},\\ \\{count:\\ 10,\\ Slot:\\ 12b,\\ id:\\ \"minecraft:torch\"\\},\\ \\{count:\\ 4,\\ Slot:\\ 14b,\\ id:\\ \"minecraft:apple\"\\},\\ \\{count:\\ 9,\\ Slot:\\ 16b,\\ id:\\ \"minecraft:stone\"\\}\\]"
+          },
+          {
+            "name": "server/barrel_closed",
+            "test": "execute if block 0 -60 3 barrel[open=false]"
+          }
+        ],
+        "checks": [
+          {
+            "name": "server/no_antiCheat",
+            "absent": "moved too quickly|moved wrongly|Packet flooding|too fast|Kicked|[Ii]nvalid (container|click)|Ignoring click|out of sync"
+          }
+        ]
+      },
+      "quickstack": {
+        "server": "vanilla",
+        "clients": [
+          {
+            "user": "PocketTester",
+            "role": "pilot",
+            "seconds": 120,
+            "vars": {
+              "mode": "mp-quickstack"
+            },
+            "props": {
+              "tidypockets.qs.safe": "false"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "wait": "PocketTester joined the game",
+            "timeout": 120,
+            "sleep": 1,
+            "send": [
+              "gamerule advance_time false",
+              "time set 6000",
+              "gamerule spawn_monsters false",
+              "gamerule spawn_mobs false",
+              "gamemode survival PocketTester",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "setblock -2 -60 2 chest",
+              "setblock 2 -60 2 trapped_chest",
+              "setblock 0 -60 3 barrel",
+              "setblock 0 -60 20 chest",
+              "setblock -4 -60 -1 chest[facing=south,type=right]",
+              "setblock -3 -60 -1 chest[facing=south,type=left]",
+              "setblock 3 -60 -1 shulker_box",
+              "item replace block -2 -60 2 container.0 with stone",
+              "item replace block -2 -60 2 container.1 with dirt",
+              "item replace block 2 -60 2 container.0 with torch",
+              "item replace block 0 -60 3 container.0 with bread",
+              "item replace block 0 -60 20 container.0 with apple",
+              "item replace block -4 -60 -1 container.3 with cobblestone",
+              "item replace block 3 -60 -1 container.0 with iron_ingot",
+              "item replace entity PocketTester inventory.1 with stone 20",
+              "item replace entity PocketTester inventory.2 with dirt 5",
+              "item replace entity PocketTester inventory.3 with torch 10",
+              "item replace entity PocketTester inventory.4 with bread 3",
+              "item replace entity PocketTester inventory.5 with apple 4",
+              "item replace entity PocketTester inventory.6 with stone 7",
+              "item replace entity PocketTester inventory.7 with stone 9",
+              "item replace entity PocketTester inventory.8 with cobblestone 6",
+              "item replace entity PocketTester inventory.9 with iron_ingot 5",
+              "item replace entity PocketTester hotbar.0 with stone 30"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "QS_DONE",
+            "timeout": 120
+          },
+          {
+            "name": "server/chest1_stone28_dirt6",
+            "send": [
+              "data get block -2 -60 2 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 28,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:stone\"\\},\\ \\{count:\\ 6,\\ Slot:\\ 1b,\\ id:\\ \"minecraft:dirt\"\\}\\]"
+          },
+          {
+            "name": "server/trapped_skipped",
+            "send": [
+              "data get block 2 -60 2 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 1,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:torch\"\\}\\]"
+          },
+          {
+            "name": "server/barrel_bread4",
+            "send": [
+              "data get block 0 -60 3 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 4,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:bread\"\\}\\]"
+          },
+          {
+            "name": "server/far_chest_untouched",
+            "send": [
+              "data get block 0 -60 20 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 1,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:apple\"\\}\\]"
+          },
+          {
+            "name": "server/double_cobble7",
+            "send": [
+              "data get block -4 -60 -1 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 7,\\ Slot:\\ 3b,\\ id:\\ \"minecraft:cobblestone\"\\}\\]"
+          },
+          {
+            "name": "server/shulker_iron6",
+            "send": [
+              "data get block 3 -60 -1 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 6,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:iron_ingot\"\\}\\]"
+          },
+          {
+            "name": "server/player_inventory",
+            "send": [
+              "data get entity PocketTester Inventory"
+            ],
+            "expect": "has\\ the\\ following\\ entity\\ data:\\ \\[\\{count:\\ 30,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:stone\"\\},\\ \\{count:\\ 10,\\ Slot:\\ 12b,\\ id:\\ \"minecraft:torch\"\\},\\ \\{count:\\ 4,\\ Slot:\\ 14b,\\ id:\\ \"minecraft:apple\"\\},\\ \\{count:\\ 9,\\ Slot:\\ 16b,\\ id:\\ \"minecraft:stone\"\\}\\]"
+          },
+          {
+            "name": "server/barrel_closed",
+            "test": "execute if block 0 -60 3 barrel[open=false]"
+          }
+        ],
+        "checks": [
+          {
+            "name": "server/no_antiCheat",
+            "absent": "moved too quickly|moved wrongly|Packet flooding|too fast|Kicked|[Ii]nvalid (container|click)|Ignoring click|out of sync"
+          }
+        ]
+      },
+      "quickstack_safe": {
+        "server": "vanilla",
+        "clients": [
+          {
+            "user": "PocketTester",
+            "role": "pilot",
+            "seconds": 120,
+            "vars": {
+              "mode": "mp-quickstack"
+            },
+            "props": {
+              "tidypockets.qs.safe": "true"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "wait": "PocketTester joined the game",
+            "timeout": 120,
+            "sleep": 1,
+            "send": [
+              "gamerule advance_time false",
+              "time set 6000",
+              "gamerule spawn_monsters false",
+              "gamerule spawn_mobs false",
+              "gamemode survival PocketTester",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "setblock -2 -60 2 chest",
+              "setblock 2 -60 2 trapped_chest",
+              "setblock 0 -60 3 barrel",
+              "setblock 0 -60 20 chest",
+              "setblock -4 -60 -1 chest[facing=south,type=right]",
+              "setblock -3 -60 -1 chest[facing=south,type=left]",
+              "setblock 3 -60 -1 shulker_box",
+              "item replace block -2 -60 2 container.0 with stone",
+              "item replace block -2 -60 2 container.1 with dirt",
+              "item replace block 2 -60 2 container.0 with torch",
+              "item replace block 0 -60 3 container.0 with bread",
+              "item replace block 0 -60 20 container.0 with apple",
+              "item replace block -4 -60 -1 container.3 with cobblestone",
+              "item replace block 3 -60 -1 container.0 with iron_ingot",
+              "item replace entity PocketTester inventory.1 with stone 20",
+              "item replace entity PocketTester inventory.2 with dirt 5",
+              "item replace entity PocketTester inventory.3 with torch 10",
+              "item replace entity PocketTester inventory.4 with bread 3",
+              "item replace entity PocketTester inventory.5 with apple 4",
+              "item replace entity PocketTester inventory.6 with stone 7",
+              "item replace entity PocketTester inventory.7 with stone 9",
+              "item replace entity PocketTester inventory.8 with cobblestone 6",
+              "item replace entity PocketTester inventory.9 with iron_ingot 5",
+              "item replace entity PocketTester hotbar.0 with stone 30"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "QS_DONE",
+            "timeout": 120
+          },
+          {
+            "name": "server/chest1_stone28_dirt6",
+            "send": [
+              "data get block -2 -60 2 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 28,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:stone\"\\},\\ \\{count:\\ 6,\\ Slot:\\ 1b,\\ id:\\ \"minecraft:dirt\"\\}\\]"
+          },
+          {
+            "name": "server/trapped_skipped",
+            "send": [
+              "data get block 2 -60 2 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 1,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:torch\"\\}\\]"
+          },
+          {
+            "name": "server/barrel_bread4",
+            "send": [
+              "data get block 0 -60 3 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 4,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:bread\"\\}\\]"
+          },
+          {
+            "name": "server/far_chest_untouched",
+            "send": [
+              "data get block 0 -60 20 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 1,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:apple\"\\}\\]"
+          },
+          {
+            "name": "server/double_cobble7",
+            "send": [
+              "data get block -4 -60 -1 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 7,\\ Slot:\\ 3b,\\ id:\\ \"minecraft:cobblestone\"\\}\\]"
+          },
+          {
+            "name": "server/shulker_iron6",
+            "send": [
+              "data get block 3 -60 -1 Items"
+            ],
+            "expect": "has\\ the\\ following\\ block\\ data:\\ \\[\\{count:\\ 6,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:iron_ingot\"\\}\\]"
+          },
+          {
+            "name": "server/player_inventory",
+            "send": [
+              "data get entity PocketTester Inventory"
+            ],
+            "expect": "has\\ the\\ following\\ entity\\ data:\\ \\[\\{count:\\ 30,\\ Slot:\\ 0b,\\ id:\\ \"minecraft:stone\"\\},\\ \\{count:\\ 10,\\ Slot:\\ 12b,\\ id:\\ \"minecraft:torch\"\\},\\ \\{count:\\ 4,\\ Slot:\\ 14b,\\ id:\\ \"minecraft:apple\"\\},\\ \\{count:\\ 9,\\ Slot:\\ 16b,\\ id:\\ \"minecraft:stone\"\\}\\]"
+          },
+          {
+            "name": "server/barrel_closed",
+            "test": "execute if block 0 -60 3 barrel[open=false]"
+          }
+        ],
+        "checks": [
+          {
+            "name": "server/no_antiCheat",
+            "absent": "moved too quickly|moved wrongly|Packet flooding|too fast|Kicked|[Ii]nvalid (container|click)|Ignoring click|out of sync"
+          }
+        ]
+      }
+    }
   }
 }

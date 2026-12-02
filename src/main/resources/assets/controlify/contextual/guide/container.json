@@ -80,6 +80,14 @@
       "then": {
         "translate": "tidypockets.guide.restock"
       }
+    },
+    {
+      "for": "tidypockets:quick_stack",
+      "where": "right",
+      "if": "tidypockets:container_tools",
+      "then": {
+        "translate": "tidypockets.guide.quick_stack"
+      }
     }
   ]
 }

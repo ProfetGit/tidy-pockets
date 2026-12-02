@@ -91,7 +91,10 @@ public final class TidySettings {
             bool("collectDrag", c -> c.collectDrag, (c, v) -> c.collectDrag = v).preview("collectdrag"));
         m.group(t("config.tools"),
             bool("containerButtons", c -> c.containerButtons, (c, v) -> c.containerButtons = v).preview("tools"),
-            bool("search", c -> c.search, (c, v) -> c.search = v).preview("tools"));
+            bool("search", c -> c.search, (c, v) -> c.search = v).preview("tools"),
+            bool("quickStack", c -> c.quickStack, (c, v) -> c.quickStack = v),
+            bool("quickStackTrapped", c -> c.quickStackTrapped, (c, v) -> c.quickStackTrapped = v),
+            bool("quickStackHotbar", c -> c.quickStackHotbar, (c, v) -> c.quickStackHotbar = v));
         m.group(t("config.animation"),
             range("animSpeed", 0, 30, c -> (int) Math.round(c.animSpeed * 10), (c, v) -> c.animSpeed = v / 10.0)
                 .format(v -> v == 0 ? t("ui.speedOff") : String.format(java.util.Locale.ROOT, "%.1f×", v / 10.0)).preview("anim"),
@@ -111,7 +114,7 @@ public final class TidySettings {
                 .format(v -> v == 0 ? t("ui.blurAuto") : String.valueOf(v)));
 
         m.preset(t("ui.preset.off"), "sortEnabled", false, "refillEnabled", false, "randomEnabled", false, "protect", 2,
-            "wheelMove", false, "shiftDrag", false, "collectDrag", false, "containerButtons", false, "search", false);
+            "wheelMove", false, "shiftDrag", false, "collectDrag", false, "containerButtons", false, "search", false, "quickStack", false);
         m.preset(t("ui.preset.light"), "sortSound", false, "randomEnabled", false, "protect", 1,
             "wheelMove", false, "shiftDrag", false, "collectDrag", false);
         m.preset(t("ui.preset.default"));

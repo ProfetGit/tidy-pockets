@@ -90,6 +90,187 @@ final class Scenarios {
         return s;
     }
 
+    private static int[] qsServer = new int[8];
+    private static boolean qsSawScreen, qsStarted, qsServerMenuOpen;
+
+    private static int countIn(Container c, net.minecraft.world.item.Item item) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) if (c.getItem(i).is(item)) n += c.getItem(i).getCount();
+        return n;
+    }
+
+    private static Container containerAt(ServerLevel level, BlockPos at) {
+        BlockState st = level.getBlockState(at);
+        if (st.getBlock() instanceof ChestBlock cb) return ChestBlock.getContainer(cb, st, level, at, true);
+        return (Container) level.getBlockEntity(at);
+    }
+
+    /** Quick stack: a key press, the inventory button, a trapped chest, a barrel, a locked slot, an abort. */
+    static Script buildQuickStack() {
+        Script s = new Script();
+        createWorld(s);
+        resetInventory(s, inv -> {
+            inv.setItem(10, new ItemStack(Items.STONE, 20));
+            inv.setItem(11, new ItemStack(Items.DIRT, 5));
+            inv.setItem(12, new ItemStack(Items.TORCH, 10));
+            inv.setItem(13, new ItemStack(Items.BREAD, 3));
+            inv.setItem(14, new ItemStack(Items.APPLE, 4));
+            inv.setItem(15, new ItemStack(Items.STONE, 7));
+            inv.setItem(16, new ItemStack(Items.STONE, 9));
+            inv.setItem(0, new ItemStack(Items.STONE, 30));
+        });
+        s.run(mc -> SlotLocks.toggle(16, mc.player.getInventory().getItem(16)))
+            .server(server -> {
+                ServerLevel level = server.overworld();
+                level.setBlock(ground.offset(-2, 1, 2), Blocks.CHEST.defaultBlockState(), 3);
+                level.setBlock(ground.offset(2, 1, 2), Blocks.TRAPPED_CHEST.defaultBlockState(), 3);
+                level.setBlock(ground.offset(0, 1, 3), Blocks.BARREL.defaultBlockState(), 3);
+                level.setBlock(ground.offset(0, 1, 20), Blocks.CHEST.defaultBlockState(), 3);
+                containerAt(level, ground.offset(-2, 1, 2)).setItem(0, new ItemStack(Items.STONE, 1));
+                containerAt(level, ground.offset(-2, 1, 2)).setItem(1, new ItemStack(Items.DIRT, 1));
+                containerAt(level, ground.offset(2, 1, 2)).setItem(0, new ItemStack(Items.TORCH, 1));
+                containerAt(level, ground.offset(0, 1, 3)).setItem(0, new ItemStack(Items.BREAD, 1));
+                containerAt(level, ground.offset(0, 1, 20)).setItem(0, new ItemStack(Items.APPLE, 1));
+            })
+            .waitTicks(10)
+            .run(mc -> {
+                qsSawScreen = qsStarted = false;
+                TidyConfig.get().quickStackTrapped = false;
+                net.minecraft.client.KeyMapping.click(((io.github.profetgit.tidypockets.mixin.KeyMappingAccessor) io.github.profetgit.tidypockets.input.Keys.QUICK_STACK).tidypockets$key());
+            })
+            .capture("quickstack-key", 30)
+            .until("quick stack to finish", 400, Scenarios::qsDone)
+            .waitTicks(10)
+            .check("quickstack key: screen never shown", mc -> qsSawScreen ? "a screen was open during the run" : null)
+            .check("quickstack key: matching stacks moved, rest stays", mc -> {
+                Inventory inv = mc.player.getInventory();
+                if (!inv.getItem(10).isEmpty() || !inv.getItem(15).isEmpty() || !inv.getItem(11).isEmpty() || !inv.getItem(13).isEmpty()) return dump(mc);
+                if (inv.getItem(12).getCount() != 10) return "torch moved into a trapped chest: " + dump(mc);
+                if (inv.getItem(14).getCount() != 4) return "apple moved: " + dump(mc);
+                if (inv.getItem(16).getCount() != 9) return "locked stone moved: " + dump(mc);
+                return inv.getItem(0).getCount() == 30 ? null : "hotbar touched: " + dump(mc);
+            })
+            .check("quickstack key: nothing left open, nothing carried", mc ->
+                mc.player.containerMenu == mc.player.inventoryMenu && mc.player.containerMenu.getCarried().isEmpty() ? null : "menu " + mc.player.containerMenu)
+            .server(server -> {
+                ServerLevel level = server.overworld();
+                qsServer[0] = countIn(containerAt(level, ground.offset(-2, 1, 2)), Items.STONE);
+                qsServer[1] = countIn(containerAt(level, ground.offset(-2, 1, 2)), Items.DIRT);
+                qsServer[2] = countIn(containerAt(level, ground.offset(2, 1, 2)), Items.TORCH);
+                qsServer[3] = countIn(containerAt(level, ground.offset(0, 1, 3)), Items.BREAD);
+                qsServer[4] = countIn(containerAt(level, ground.offset(0, 1, 20)), Items.APPLE);
+                qsServerMenuOpen = player(server).containerMenu != player(server).inventoryMenu;
+            })
+            .check("quickstack key: the server's chests got the items", mc ->
+                qsServer[0] == 28 && qsServer[1] == 6 && qsServer[3] == 4 ? null : Arrays.toString(qsServer))
+            .check("quickstack key: trapped chest skipped, far chest untouched", mc -> qsServer[2] == 1 && qsServer[4] == 1 ? null : Arrays.toString(qsServer))
+            .check("quickstack key: server side menu closed", mc -> qsServerMenuOpen ? "server still has a menu open" : null)
+            // second run: the inventory button, trapped chests allowed
+            .run(mc -> {
+                TidyConfig.get().quickStackTrapped = true;
+                mc.gui.setScreen(new InventoryScreen(mc.player));
+            })
+            .waitTicks(5)
+            .capture("quickstack-inventory", 3)
+            .waitTicks(3)
+            .run(mc -> {
+                qsSawScreen = qsStarted = false;
+                pressButton(mc, "quickstack");
+            })
+            .until("quick stack to finish", 400, Scenarios::qsDone)
+            .waitTicks(10)
+            .check("quickstack button: screen never shown", mc -> qsSawScreen ? "a screen was open during the run" : null)
+            .check("quickstack button: trapped chest filled when allowed", mc ->
+                mc.player.getInventory().getItem(12).isEmpty() && mc.player.getInventory().getItem(14).getCount() == 4 ? null : dump(mc))
+            .server(server -> qsServer[2] = countIn(containerAt(server.overworld(), ground.offset(2, 1, 2)), Items.TORCH))
+            .check("quickstack button: server trapped chest has the torches", mc -> qsServer[2] == 11 ? null : Arrays.toString(qsServer))
+            // hotbar option: matching hotbar stacks move too, only when it is on
+            .run(mc -> {
+                mc.gui.setScreen(null);
+                mc.player.getInventory().setItem(2, new ItemStack(Items.DIRT, 3));
+                TidyConfig.get().quickStackHotbar = true;
+                qsSawScreen = qsStarted = false;
+                net.minecraft.client.KeyMapping.click(((io.github.profetgit.tidypockets.mixin.KeyMappingAccessor) io.github.profetgit.tidypockets.input.Keys.QUICK_STACK).tidypockets$key());
+            })
+            .until("quick stack to finish", 400, Scenarios::qsDone)
+            .waitTicks(10)
+            .run(mc -> TidyConfig.get().quickStackHotbar = false)
+            .check("quickstack hotbar: matching hotbar stacks moved", mc ->
+                mc.player.getInventory().getItem(0).isEmpty() && mc.player.getInventory().getItem(2).isEmpty() ? null : dump(mc))
+            // third run: nothing matches any more, then an interruption while a container is open
+            .run(mc -> {
+                TidyConfig.get().quickStackTrapped = false;
+                mc.player.getInventory().setItem(20, new ItemStack(Items.BREAD, 2));
+                qsSawScreen = qsStarted = false;
+                net.minecraft.client.KeyMapping.click(((io.github.profetgit.tidypockets.mixin.KeyMappingAccessor) io.github.profetgit.tidypockets.input.Keys.QUICK_STACK).tidypockets$key());
+            })
+            .until("an open container", 200, mc -> mc.player.containerMenu != mc.player.inventoryMenu)
+            .run(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))
+            .waitTicks(5)
+            .check("quickstack interrupted: run stopped, menu closed", mc ->
+                !io.github.profetgit.tidypockets.quickstack.QuickStackRunner.active() && mc.player.containerMenu == mc.player.inventoryMenu ? null
+                    : "active=" + io.github.profetgit.tidypockets.quickstack.QuickStackRunner.active() + " menu " + mc.player.containerMenu)
+            .run(mc -> mc.gui.setScreen(null))
+            .waitTicks(5)
+            .server(server -> qsServerMenuOpen = player(server).containerMenu != player(server).inventoryMenu)
+            .check("quickstack interrupted: server menu closed too", mc -> qsServerMenuOpen ? "server still has a menu open" : null)
+            .run(mc -> SlotLocks.toggle(16, ItemStack.EMPTY));
+        return s;
+    }
+
+    /** Quick stack against a dedicated server: the harness sets blocks and items by console, this drives the key and times it. */
+    static Script buildQuickStackRemote() {
+        Script s = new Script();
+        boolean safe = Boolean.getBoolean("tidypockets.qs.safe");
+        int[] t0 = {0}, ticks = {0};
+        s.until("items and chests from the server", 1200, mc -> mc.player.getInventory().getItem(10).is(Items.STONE)
+                && mc.player.getInventory().getItem(18).is(Items.IRON_INGOT)
+                && mc.level.getBlockState(new BlockPos(0, -60, 3)).is(Blocks.BARREL)
+                && mc.level.getBlockState(new BlockPos(3, -60, -1)).getBlock() instanceof net.minecraft.world.level.block.ShulkerBoxBlock
+                && mc.level.getBlockState(new BlockPos(-3, -60, -1)).is(Blocks.CHEST))
+            .waitTicks(20)
+            .run(mc -> {
+                SlotLocks.toggle(16, mc.player.getInventory().getItem(16));
+                TidyConfig.get().quickStackTrapped = false;
+                TidyConfig.get().safeMode = safe;
+                qsSawScreen = qsStarted = false;
+                net.minecraft.client.KeyMapping.click(((io.github.profetgit.tidypockets.mixin.KeyMappingAccessor) io.github.profetgit.tidypockets.input.Keys.QUICK_STACK).tidypockets$key());
+            })
+            .until("quick stack to finish", 1200, mc -> {
+                ticks[0]++;
+                return qsDone(mc);
+            })
+            .run(mc -> {
+                SelfTest.record("quickstack mp: ticks from key to done (safe=" + safe + ")", true, ticks[0] + " ticks");
+                io.github.profetgit.tidypockets.TidyPockets.LOG.info("QS_TICKS {} safe={}", ticks[0], safe);
+            })
+            .waitTicks(20)
+            .check("quickstack mp: screen never shown", mc -> qsSawScreen ? "a screen was open during the run" : null)
+            .check("quickstack mp: nothing left open, nothing carried", mc ->
+                mc.player.containerMenu == mc.player.inventoryMenu && mc.player.containerMenu.getCarried().isEmpty() ? null : "menu " + mc.player.containerMenu)
+            .check("quickstack mp: client inventory after the run", mc -> {
+                Inventory inv = mc.player.getInventory();
+                for (int i : new int[] {10, 11, 13, 15, 17, 18}) if (!inv.getItem(i).isEmpty()) return "slot " + i + " still has " + inv.getItem(i) + ": " + dump(mc);
+                if (inv.getItem(12).getCount() != 10 || inv.getItem(14).getCount() != 4) return "torch or apple changed: " + dump(mc);
+                if (inv.getItem(16).getCount() != 9) return "locked stone moved: " + dump(mc);
+                return inv.getItem(0).getCount() == 30 ? null : "hotbar touched: " + dump(mc);
+            })
+            .run(mc -> io.github.profetgit.tidypockets.TidyPockets.LOG.info("QS_DONE"))
+            .waitTicks(400)
+            .run(mc -> {
+                TidyConfig.get().safeMode = false;
+                SlotLocks.toggle(16, ItemStack.EMPTY);
+            });
+        return s;
+    }
+
+    private static boolean qsDone(Minecraft mc) {
+        if (mc.gui.screen() != null) qsSawScreen = true;
+        boolean on = io.github.profetgit.tidypockets.quickstack.QuickStackRunner.active();
+        if (on) qsStarted = true;
+        return qsStarted && !on;
+    }
+
     /** The Profet Settings screen: contact-sheet captures at GUI scale 2, 3 and 4, then every option type through real mouse events. */
     private static String uiOpeningJson = "";
 
@@ -690,11 +871,12 @@ final class Scenarios {
             .run(mc -> {
                 SelfTest.record("pad controller connected", true, pad());
                 java.util.List<String> ids = io.github.profetgit.tidypockets.compat.ControlifyCompat.bindingIds();
-                SelfTest.record("controlify lists only our 7 bindings, no automatic duplicates", ids.size() == 7, ids.toString());
+                SelfTest.record("controlify lists only our 8 bindings, no automatic duplicates", ids.size() == 8, ids.toString());
                 for (var key : io.github.profetgit.tidypockets.input.Keys.ALL) {
                     if (key == io.github.profetgit.tidypockets.input.Keys.SORT || key == io.github.profetgit.tidypockets.input.Keys.LOCK
                         || key == io.github.profetgit.tidypockets.input.Keys.PALETTE || key == io.github.profetgit.tidypockets.input.Keys.SEARCH
-                        || key == io.github.profetgit.tidypockets.input.Keys.DEPOSIT || key == io.github.profetgit.tidypockets.input.Keys.RESTOCK) {
+                        || key == io.github.profetgit.tidypockets.input.Keys.DEPOSIT || key == io.github.profetgit.tidypockets.input.Keys.RESTOCK
+                        || key == io.github.profetgit.tidypockets.input.Keys.QUICK_STACK) {
                         java.util.List<String> c = io.github.profetgit.tidypockets.compat.ControlifyCompat.correlated(key);
                         SelfTest.record("key " + key.getName() + " maps to one binding", c.size() == 1 && c.get(0).startsWith("tidypockets:"), c.toString());
                     }

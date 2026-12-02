@@ -23,14 +23,18 @@ import net.minecraft.network.chat.Component;
 
 /** Controller bindings for container screens, registered through Controlify's entrypoint (a service file, loader-neutral). */
 public final class ControlifyCompat implements ControlifyEntrypoint {
-    private static InputBindingSupplier sort, lock, palette, clearPalette, search, deposit, restock;
+    private static InputBindingSupplier sort, lock, palette, clearPalette, search, deposit, restock, quickStack;
 
     /** {@code key} is the vanilla key mapping this replaces; correlating it stops Controlify adding a second, automatic binding for it. */
     private static InputBindingSupplier bind(ControlifyBindApi api, String id, net.minecraft.client.KeyMapping key) {
+        return bind(api, id, key, BindContext.CONTAINER);
+    }
+
+    private static InputBindingSupplier bind(ControlifyBindApi api, String id, net.minecraft.client.KeyMapping key, BindContext... contexts) {
         return api.registerBinding(b -> {
             b.id("tidypockets", id)
                 .category(Component.translatable("controlify.binding.tidypockets.category"))
-                .allowedContexts(BindContext.CONTAINER);
+                .allowedContexts(contexts);
             if (key != null) b.addKeyCorrelation(key);
             return b;
         });
@@ -46,6 +50,7 @@ public final class ControlifyCompat implements ControlifyEntrypoint {
         search = bind(api, "search", Keys.SEARCH);
         deposit = bind(api, "deposit", Keys.DEPOSIT);
         restock = bind(api, "restock", Keys.RESTOCK);
+        quickStack = bind(api, "quick_stack", Keys.QUICK_STACK, BindContext.IN_GAME, BindContext.CONTAINER);
         ctx.contextualDomains().container().registerContributor(ControlifyCompat::contribute);
         io.github.profetgit.tidypockets.TidyPockets.LOG.info("Controlify bindings registered");
     }
@@ -91,9 +96,11 @@ public final class ControlifyCompat implements ControlifyEntrypoint {
         //?} else {
         /*var current = mc.screen;
         *///?}
-        if (sort == null || !(current instanceof AbstractContainerScreen<?> screen)) return;
+        if (sort == null) return;
         var controller = ControlifyApi.get().getCurrentController().orElse(null);
         if (controller == null) return;
+        if (quickStack.on(controller).justPressed()) press("quick_stack", current instanceof AbstractContainerScreen<?> s ? s : null, null);
+        if (!(current instanceof AbstractContainerScreen<?> screen)) return;
         var hovered = ((AbstractContainerScreenAccessor) screen).tidypockets$hoveredSlot();
         if (sort.on(controller).justPressed()) press("sort", screen, hovered);
         if (lock.on(controller).justPressed()) press("lock", screen, hovered);
@@ -142,6 +149,7 @@ public final class ControlifyCompat implements ControlifyEntrypoint {
             case "search" -> search;
             case "deposit" -> deposit;
             case "restock" -> restock;
+            case "quick_stack" -> quickStack;
             default -> null;
         };
         if (controller == null || supplier == null) return false;
@@ -160,6 +168,7 @@ public final class ControlifyCompat implements ControlifyEntrypoint {
             case "search" -> ScreenInput.tool(screen, () -> ContainerTools.toggleSearch(screen));
             case "deposit" -> ScreenInput.tool(screen, () -> ContainerTools.deposit(screen));
             case "restock" -> ScreenInput.tool(screen, () -> ContainerTools.restock(screen));
+            case "quick_stack" -> ScreenInput.quickStack(screen);
             default -> false;
         };
     }

@@ -45,6 +45,11 @@ public final class TidyConfig {
     public boolean containerButtons = true;
     public boolean search = true;
 
+    // Quick stack
+    public boolean quickStack = true;
+    public boolean quickStackTrapped = false;
+    public boolean quickStackHotbar = false;
+
     // Animation
     public double animSpeed = 1.0;
     public boolean animSort = true;

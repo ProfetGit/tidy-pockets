@@ -63,6 +63,25 @@ public final class ScreenInput {
         return SortAction.trySort(screen, hovered);
     }
 
+    /** Quick stack from the player's own inventory screen (the screen closes first) or, with no screen, from the world. */
+    public static boolean quickStack(AbstractContainerScreen<?> screen) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!TidyConfig.get().quickStack || mc.player == null) return false;
+        if (screen != null) {
+            if (!(screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) || typing(screen)) return false;
+            screen.onClose();
+        }
+        io.github.profetgit.tidypockets.quickstack.QuickStackRunner.start(mc);
+        return true;
+    }
+
+    /** Whether a text box has the keyboard, however deep in the screen's widgets it sits. */
+    private static boolean typing(net.minecraft.client.gui.screens.Screen screen) {
+        net.minecraft.client.gui.components.events.GuiEventListener f = screen;
+        while (f instanceof net.minecraft.client.gui.components.events.ContainerEventHandler c && c.getFocused() != null) f = c.getFocused();
+        return f instanceof EditBox;
+    }
+
     /** Search, deposit and restock only exist on plain container screens. */
     public static boolean tool(AbstractContainerScreen<?> screen, Runnable action) {
         if (Creative.tab(screen) != Creative.Tab.NONE) return false;
@@ -73,6 +92,7 @@ public final class ScreenInput {
     public static boolean keyPressed(AbstractContainerScreen<?> screen, Slot hovered, KeyEvt e) {
         Creative.Tab tab = Creative.tab(screen);
         if (Compat.matches(Keys.PALETTE, e) && palette(screen, hovered, Compat.shiftDown())) return true;
+        if (Compat.matches(Keys.QUICK_STACK, e) && quickStack(screen)) return true;
         if (tab != Creative.Tab.NONE) return tab == Creative.Tab.INVENTORY && Compat.matches(Keys.SORT, e) && SortAction.trySort(screen, hovered);
         if (ContainerTools.searchOpen(screen)) {
             if (e.key() == InputConstants.KEY_ESCAPE) {

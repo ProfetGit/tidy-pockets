@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 — 2026-12-02
+
+- **New Quick stack: press Z (or click the new button on your inventory) and every chest, barrel and shulker box within reach takes the item types it already holds.** It opens each one in turn without showing a window, moves your matching items in, and closes it, so it works on any server and Realms, with no server mod. Locked slots and your hotbar stay put.
+- Options (Tools group): turn Quick stack off, also include trapped chests (off by default, they send a redstone signal), and also stack from your hotbar (off by default). Safe mode runs it slower. Moving, taking damage or pressing Escape stops it.
+- Controller support through Controlify on 26.2 and 26.3: a Quick stack binding with a button hint.
+
 ## 1.2.30 — 2026-11-28
 
 - **New Blur strength slider** (1 to 10) for the blur behind inventories and menus. On 1.20.5 and newer its default, Auto, keeps following the game's Menu Background Blur.

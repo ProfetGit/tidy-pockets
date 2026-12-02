@@ -14,6 +14,7 @@
 - **Hotbar refill.** When the stack in your hand runs out, a matching stack from your inventory takes its place.
 - **Random palette.** Press R over the hotbar blocks you want to mix. With one of them selected, every block you place comes from a random palette slot, so walls and floors get texture without you switching slots. It keeps like blocks apart, so the mix never turns patchy.
 - **Tool-break protection.** A tool about to break is swapped for a spare or moved to your inventory, so it never breaks.
+- **Quick stack.** Press Z, or click the button on your inventory: every chest, barrel and shulker box in reach takes the item types it already holds, without opening a window. Works on any server.
 - **Mouse shortcuts.** Scroll to move items one at a time, shift-drag across slots to move many.
 - **Container tools.** Sort, Deposit matching and Restock buttons on chests, and Ctrl+F to search. Hold Shift to deposit your whole main inventory or to take everything out.
 - **Cartoon animations** for opening inventories, moving items and the hotbar. Each has its own toggle.
@@ -29,6 +30,7 @@
 | Add or remove a block in the random palette | R over a hotbar block (or R with it selected) |
 | Clear the random palette | Shift + R |
 | Search | Ctrl+F in a container |
+| Quick stack to nearby chests | Z, or the inventory button |
 | Deposit everything / take everything | Shift + click Deposit or Restock |
 | Move one item / a whole stack | Scroll wheel / Shift + scroll |
 | Shift-click many slots | Hold Shift and drag |
