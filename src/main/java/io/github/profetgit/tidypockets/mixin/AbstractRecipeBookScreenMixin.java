@@ -20,13 +20,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AbstractRecipeBookScreen.class)
 public abstract class AbstractRecipeBookScreenMixin {
     private static final String CONTENTS =
+        //? if <26.4 {
         "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V";
+        //?} else {
+        /*"Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V";
+        *///?}
     private static final String BACKGROUND =
+        //? if <26.4 {
         "Lnet/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V";
+        //?} else {
+        /*"Lnet/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V";
+        *///?}
     private static final String BOOK =
+        //? if <26.4 {
         "Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V";
+        //?} else {
+        /*"Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V";
+        *///?}
     private static final String CARRIED =
+        //? if <26.4 {
         "Lnet/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen;extractCarriedItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V";
+        //?} else {
+        /*"Lnet/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen;extractCarriedItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V";
+        *///?}
 
     private AbstractContainerScreen<?> tidypockets$self() {
         return (AbstractContainerScreen<?>) (Object) this;
@@ -35,18 +51,30 @@ public abstract class AbstractRecipeBookScreenMixin {
     //? if >=1.21.6 {
     @Inject(method = "extractRenderState", at = {@At(value = "INVOKE", target = CONTENTS), @At(value = "INVOKE", target = BACKGROUND),
         @At(value = "INVOKE", target = BOOK)})
+    //? if <26.4 {
     private void tidypockets$pop(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$pop(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         ScreenPop.push(tidypockets$self(), g);
     }
 
     @Inject(method = "extractRenderState", at = {@At(value = "INVOKE", target = CONTENTS, shift = At.Shift.AFTER),
         @At(value = "INVOKE", target = BACKGROUND, shift = At.Shift.AFTER), @At(value = "INVOKE", target = BOOK, shift = At.Shift.AFTER)})
+    //? if <26.4 {
     private void tidypockets$unpop(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$unpop(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         ScreenPop.pop(g);
     }
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = CARRIED))
+    //? if <26.4 {
     private void tidypockets$flights(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$flights(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         FlyAnims.draw(tidypockets$self(), g);
     }
     //?} else {

@@ -540,7 +540,9 @@ final class Scenarios {
     }
 
     private static void pressButton(net.minecraft.client.gui.components.Button b) {
-        //? if >=1.21.9 {
+        //? if >=26.4 {
+        /*b.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0, false));
+        *///?} else if >=1.21.9 {
         b.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
         //?} else {
         /*b.onPress();
@@ -1918,7 +1920,11 @@ final class Scenarios {
                 for (int bit = 1; bit < 1 << 16; bit <<= 1) {
                     var ours = new io.github.profetgit.tidypockets.input.KeyEvt(0, 0, bit);
                     var mouse = new io.github.profetgit.tidypockets.input.MouseEvt(0, 0, 0, bit);
+                    //? if >=26.4 {
+                    /*var theirs = new net.minecraft.client.input.KeyEvent(0, 0, bit, false);
+                    *///?} else {
                     var theirs = new net.minecraft.client.input.KeyEvent(0, 0, bit);
+                    //?}
                     if (ours.hasShiftDown() != theirs.hasShiftDown() || mouse.hasShiftDown() != theirs.hasShiftDown()) return "shift, bit " + bit;
                     if (ours.hasControlDown() != theirs.hasControlDown() || mouse.hasControlDown() != theirs.hasControlDown()) return "ctrl, bit " + bit;
                 }

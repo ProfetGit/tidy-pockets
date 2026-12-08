@@ -89,6 +89,10 @@ public final class ToolProtect {
         if (now - lastWarn < 1500) return;
         lastWarn = now;
         Compat.overlay(p, Component.translatable(key, s.getHoverName(), s.getMaxDamage() - s.getDamageValue()));
+        //? if <26.4 {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_BREAK.value(), 1.8f, 0.35f));
+        //?} else {
+        /*mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_BREAK, 1.8f, 0.35f));
+        *///?}
     }
 }

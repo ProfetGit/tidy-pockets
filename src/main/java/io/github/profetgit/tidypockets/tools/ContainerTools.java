@@ -112,12 +112,20 @@ public final class ContainerTools {
     // ---- search ----
 
     public static boolean searchOpen(AbstractContainerScreen<?> screen) {
+        //? if <26.4 {
         return search != null && searchScreen == screen && search.visible;
+        //?} else {
+        /*return search != null && searchScreen == screen && search.isVisible();
+        *///?}
     }
 
     public static void toggleSearch(AbstractContainerScreen<?> screen) {
         if (search == null || searchScreen != screen) return;
+        //? if <26.4 {
         boolean show = !search.visible;
+        //?} else {
+        /*boolean show = !search.isVisible();
+        *///?}
         search.setVisible(show);
         if (show) {
             screen.setFocused(search);

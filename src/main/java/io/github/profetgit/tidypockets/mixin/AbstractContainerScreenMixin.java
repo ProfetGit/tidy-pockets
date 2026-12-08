@@ -131,7 +131,11 @@ public abstract class AbstractContainerScreenMixin {
 
     //? if >=1.21.2 {
     @Inject(method = "extractSlots", at = @At("HEAD"))
+    //? if <26.4 {
     private void tidypockets$creativeGrid(GuiGraphicsExtractor g, int mouseX, int mouseY, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$creativeGrid(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         CreativeSlide.grid((AbstractContainerScreen<?>) (Object) this, g);
     }
     //?} else {
@@ -164,20 +168,44 @@ public abstract class AbstractContainerScreenMixin {
 
     //? if >=1.21.6 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
+        //? if <26.4 {
         target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+        //?} else {
+        /*target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+        *///?}
+    //? if <26.4 {
     private void tidypockets$popContents(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$popContents(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         ScreenPop.push((AbstractContainerScreen<?>) (Object) this, g);
     }
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+        //? if <26.4 {
         target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+        //?} else {
+        /*target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+        *///?}
+    //? if <26.4 {
     private void tidypockets$unpopContents(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$unpopContents(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         ScreenPop.pop(g);
     }
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
+        //? if <26.4 {
         target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractCarriedItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"))
+        //?} else {
+        /*target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractCarriedItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+        *///?}
+    //? if <26.4 {
     private void tidypockets$flights(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$flights(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         FlyAnims.draw((AbstractContainerScreen<?>) (Object) this, g);
     }
     //?} else {

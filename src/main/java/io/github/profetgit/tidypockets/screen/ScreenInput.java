@@ -40,7 +40,11 @@ public final class ScreenInput {
         SlotLocks.toggle(i, slot.getItem());
         boolean on = SlotLocks.isLocked(i);
         Minecraft.getInstance().getSoundManager().play(
+            //? if <26.4 {
             SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), on ? 1.4f : 1.0f, 0.4f));
+            //?} else {
+            /*SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, on ? 1.4f : 1.0f, 0.4f));
+            *///?}
         return true;
     }
 
