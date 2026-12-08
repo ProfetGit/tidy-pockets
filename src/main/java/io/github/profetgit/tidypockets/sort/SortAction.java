@@ -55,7 +55,11 @@ public final class SortAction {
         }
         Anims.sorted(slots, moved);
         if (cfg.sortSound) {
+            //? if <26.4 {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BUNDLE_INSERT, any ? 1.35f : 1.7f, 0.45f));
+            //?} else {
+            /*mc.getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BUNDLE_INSERT), any ? 1.35f : 1.7f, 0.45f));
+            *///?}
         }
         return true;
     }

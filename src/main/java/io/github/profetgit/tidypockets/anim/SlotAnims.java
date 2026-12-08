@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if <26.4
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
@@ -154,7 +155,11 @@ public final class SlotAnims {
         if (p == null || !p.puff || !Ease.enabled()) return;
         int frame = puffFrame(effectMs(Ease.now() - p.start), p.delay);
         if (frame < 0) return;
+        //? if <26.4 {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, PUFF[frame], s.x, s.y, 16, 16);
+        //?} else {
+        /*g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, PUFF[frame], s.x, s.y, 16, 16);
+        *///?}
     }
 
     public static void clear() {

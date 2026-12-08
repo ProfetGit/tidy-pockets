@@ -34,15 +34,27 @@ public abstract class CreativeModeInventoryScreenMixin {
 
     //? if >=1.21.2 {
     private static final String EFFECTS =
+        //? if <26.4 {
         "Lnet/minecraft/client/gui/screens/inventory/EffectsInInventory;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V";
+        //?} else {
+        /*"Lnet/minecraft/client/gui/screens/inventory/EffectsInInventory;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V";
+        *///?}
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = EFFECTS))
+    //? if <26.4 {
     private void tidypockets$popEffects(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$popEffects(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         ScreenPop.push((Screen) (Object) this, g);
     }
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = EFFECTS, shift = At.Shift.AFTER))
+    //? if <26.4 {
     private void tidypockets$unpopEffects(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$unpopEffects(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         ScreenPop.pop(g);
     }
     //?}

@@ -18,6 +18,7 @@ import java.util.TreeSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
+//? if <26.4
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -140,7 +141,11 @@ public final class Palette {
     }
 
     private static void click(Minecraft mc, float pitch) {
+        //? if <26.4 {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch, 0.4f));
+        //?} else {
+        /*mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch, 0.4f));
+        *///?}
     }
 
     /** Keeps the marks honest: a slot that now holds something that isn't a block leaves the palette. */
@@ -173,7 +178,11 @@ public final class Palette {
     public static void drawPip(GuiGraphicsExtractor g, int x, int y, int hotbarSlot, ItemStack stack) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null || !TidyConfig.get().randomEnabled || !has(hotbarSlot) || !canJoin(stack)) return;
+        //? if <26.4 {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, armed(p) ? DICE : DICE_DIM, x - 1, y - 1, 7, 7);
+        //?} else {
+        /*g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, armed(p) ? DICE : DICE_DIM, x - 1, y - 1, 7, 7);
+        *///?}
     }
 
     /** Hotbar version of {@link #drawPip}: finds the slot from the stack the HUD is drawing (only your own hotbar). */

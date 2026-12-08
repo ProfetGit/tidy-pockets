@@ -8,6 +8,7 @@ import io.github.profetgit.tidypockets.tools.ContainerTools;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+//? if <26.4
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
@@ -37,7 +38,11 @@ public final class SlotOverlay {
                     g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xA88B8B8B);
                 }
             }
+            //? if <26.4 {
             g.blitSprite(RenderPipelines.GUI_TEXTURED, LOCK, slot.x + 10, slot.y - 1, 7, 8);
+            //?} else {
+            /*g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, LOCK, slot.x + 10, slot.y - 1, 7, 8);
+            *///?}
         }
         if (Inv.isPlayerSlot(slot, p) && slot.hasItem() && Inv.index(slot) < net.minecraft.world.entity.player.Inventory.SELECTION_SIZE) {
             Palette.drawPip(g, slot.x, slot.y, Inv.index(slot), slot.getItem());

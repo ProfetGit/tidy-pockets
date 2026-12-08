@@ -37,7 +37,9 @@ public abstract class AbstractScrollAreaMixin implements SmoothScroller {
     /*private void tidypockets$scroll(double x, double y, double sy, CallbackInfoReturnable<Boolean> cir) {
     *///?}
         if (!TidyConfig.get().smoothScroll || Conflicts.scroll || !Ease.enabled() 
-            //? if >=1.20.2 {
+            //? if >=26.4 {
+            /*|| !((AbstractScrollArea) (Object) this).isVisible()
+            *///?} else if >=1.20.2 {
             || !((AbstractScrollArea) (Object) this).visible
             //?}
             ) return;

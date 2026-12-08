@@ -216,7 +216,9 @@ public final class Compat {
     // ---- input events (1.21.9 replaced the loose arguments with event objects) ----
 
     public static boolean matches(KeyMapping mapping, io.github.profetgit.tidypockets.input.KeyEvt e) {
-        //? if >=1.21.9 {
+        //? if >=26.4 {
+        /*return mapping.matches(new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers(), false));
+        *///?} else if >=1.21.9 {
         return mapping.matches(new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers()));
         //?} else {
         /*return mapping.matches(e.key(), e.scancode());
@@ -272,7 +274,9 @@ public final class Compat {
     }
 
     public static boolean keyPressed(net.minecraft.client.gui.components.events.GuiEventListener screen, io.github.profetgit.tidypockets.input.KeyEvt e) {
-        //? if >=1.21.9 {
+        //? if >=26.4 {
+        /*return screen.keyPressed(new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers(), false));
+        *///?} else if >=1.21.9 {
         return screen.keyPressed(new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers()));
         //?} else {
         /*return screen.keyPressed(e.key(), e.scancode(), e.modifiers());
@@ -299,7 +303,11 @@ public final class Compat {
     }
 
     public static net.minecraft.client.input.KeyEvent vanilla(io.github.profetgit.tidypockets.input.KeyEvt e) {
+        //? if >=26.4 {
+        /*return new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers(), false);
+        *///?} else {
         return new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers());
+        //?}
     }
     //?}
 

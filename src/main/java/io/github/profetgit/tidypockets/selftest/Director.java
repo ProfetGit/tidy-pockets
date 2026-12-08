@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+//? if <26.4
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fStack;
@@ -328,7 +329,11 @@ public final class Director {
         }
         if (!active.cursor || mc.gui.screen() == null) return;
         double click = (now() - clickAt) / 160.0;
+        //? if <26.4 {
         if (click >= 0 && click < 1) g.blitSprite(RenderPipelines.GUI_TEXTURED, PUFF[(int) (click * 4)], (int) cx - 8, (int) cy - 8, 16, 16);
+        //?} else {
+        /*if (click >= 0 && click < 1) g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, PUFF[(int) (click * 4)], (int) cx - 8, (int) cy - 8, 16, 16);
+        *///?}
         Matrix3x2fStack pose = g.pose();
         pose.pushMatrix();
         pose.translate(cx, cy);

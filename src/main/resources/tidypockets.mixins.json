@@ -17,6 +17,7 @@
     "DropMixin",
     "EffectScreenLegacyMixin",
     "EmiScreenManagerMixin",
+    "EntityPortraitMixin",
     "GameRendererMixin",
     "GuiGraphicsExtractorAccessor",
     "GuiGraphicsExtractorMixin",

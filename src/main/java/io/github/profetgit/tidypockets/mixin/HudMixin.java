@@ -20,7 +20,11 @@ public abstract class HudMixin {
 
     @Inject(method = "extractItemHotbar", at = @At(value = "INVOKE", ordinal = 1,
         target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite"))
+    //? if <26.4 {
     private void tidypockets$glideSelector(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$glideSelector(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         g.pose().pushMatrix();
         g.pose().translate(HudAnims.selectorOffset(), 0);
         tidypockets$gliding = true;
@@ -28,12 +32,20 @@ public abstract class HudMixin {
 
     @Inject(method = "extractItemHotbar", at = @At(value = "INVOKE", ordinal = 1, shift = At.Shift.AFTER,
         target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite"))
+    //? if <26.4 {
     private void tidypockets$glideSelectorEnd(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$glideSelectorEnd(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         tidypockets$endGlide(g);
     }
 
     @Inject(method = "extractItemHotbar", at = @At("RETURN"))
+    //? if <26.4 {
     private void tidypockets$glideSelectorReturn(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$glideSelectorReturn(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         tidypockets$endGlide(g);
     }
 
@@ -44,19 +56,31 @@ public abstract class HudMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
+    //? if <26.4 {
     private void tidypockets$showcaseOverlay(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$showcaseOverlay(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         if (io.github.profetgit.tidypockets.selftest.SelfTest.active() && io.github.profetgit.tidypockets.selftest.Director.active()) {
             io.github.profetgit.tidypockets.selftest.Director.overlay(g, false);
         }
     }
 
     @Inject(method = "extractSlot", at = @At("HEAD"))
+    //? if <26.4 {
     private void tidypockets$slotHead(GuiGraphicsExtractor g, int x, int y, DeltaTracker dt, Player p, ItemStack stack, int seed, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$slotHead(GuiGraphicsExtractor g, int x, int y, Player p, ItemStack stack, int seed, CallbackInfo ci) {
+    *///?}
         HudAnims.beforeSlot(g, x, y, p, stack, seed);
     }
 
     @Inject(method = "extractSlot", at = @At("RETURN"))
+    //? if <26.4 {
     private void tidypockets$slotReturn(GuiGraphicsExtractor g, int x, int y, DeltaTracker dt, Player p, ItemStack stack, int seed, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$slotReturn(GuiGraphicsExtractor g, int x, int y, Player p, ItemStack stack, int seed, CallbackInfo ci) {
+    *///?}
         HudAnims.afterSlot(g, x, y);
         io.github.profetgit.tidypockets.palette.Palette.drawHudPip(g, x, y, p, stack);
     }

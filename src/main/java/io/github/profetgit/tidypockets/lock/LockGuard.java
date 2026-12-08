@@ -59,13 +59,21 @@ public final class LockGuard {
     public static boolean blocksDrop(LocalPlayer p) {
         int sel = p.getInventory().getSelectedSlot();
         if (!SlotLocks.isLocked(sel) || p.getInventory().getItem(sel).isEmpty()) return false;
+        //? if <26.4 {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.6f, 0.3f));
+        //?} else {
+        /*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.6f, 0.3f));
+        *///?}
         io.github.profetgit.tidypockets.anim.HudAnims.shake(sel);
         return true;
     }
 
     private static void refuse(Slot slot) {
+        //? if <26.4 {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.6f, 0.3f));
+        //?} else {
+        /*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.6f, 0.3f));
+        *///?}
         if (slot != null) SlotAnims.shake(slot);
     }
 }

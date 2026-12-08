@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+//? if <26.4
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -36,7 +37,12 @@ final class VanillaArt {
         try (InputStream in = file.get()) {
             NativeImage image = NativeImage.read(in);
             Identifier own = Identifier.fromNamespaceAndPath(TidyPockets.MOD_ID, "vanilla/" + id.getPath());
-            //? if >=1.21.5 {
+            //? if >=26.4 {
+            /*try (image) {
+                mc.getTextureManager().registerProvider(own, new net.minecraft.client.renderer.texture.ExternalTextureProvider(
+                    net.minecraft.client.renderer.texture.TextureResources.from2dImage(own::toString, image)));
+            }
+            *///?} else if >=1.21.5 {
             mc.getTextureManager().register(own, new DynamicTexture(own::toString, image));
             //?} else {
             /*mc.getTextureManager().register(own, new DynamicTexture(image));
