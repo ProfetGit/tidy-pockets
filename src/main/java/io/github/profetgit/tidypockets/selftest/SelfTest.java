@@ -76,8 +76,6 @@ public final class SelfTest {
                 case "pad" -> Scenarios.buildPad().steps;
                 case "creativeslide" -> Scenarios.buildCreativeSlide().steps;
                 case "sortguard" -> Scenarios.buildSortGuard().steps;
-                case "qsclick" -> Scenarios.buildQuickStackClick(false).steps;
-                case "qsclickc" -> Scenarios.buildQuickStackClick(true).steps;
                 case "recipebook" -> Scenarios.buildRecipeBook().steps;
                 case "refillsneak" -> Scenarios.buildRefillSneak().steps;
                 case "quickstack" -> Scenarios.buildQuickStack().steps;

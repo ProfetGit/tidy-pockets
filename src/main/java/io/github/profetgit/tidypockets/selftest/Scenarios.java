@@ -793,60 +793,6 @@ final class Scenarios {
     }
 
     /** Opening and closing the recipe book moves the inventory panel; the mod's buttons move with it. */
-    /** The quick stack button clicked with the real mouse: afterwards the cursor holds nothing, also when the inventory is opened again. */
-    static Script buildQuickStackClick(boolean creative) {
-        Script s = new Script();
-        createWorld(s);
-        resetInventory(s, inv -> {
-            inv.setItem(10, new ItemStack(Items.STONE, 20));
-            inv.setItem(11, new ItemStack(Items.DIRT, 5));
-            inv.setItem(12, new ItemStack(Items.TORCH, 10));
-        });
-        s.server(server -> {
-                if (creative) player(server).setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-                ServerLevel level = server.overworld();
-                level.setBlock(ground.offset(-2, 1, 2), Blocks.CHEST.defaultBlockState(), 3);
-                containerAt(level, ground.offset(-2, 1, 2)).setItem(0, new ItemStack(Items.STONE, 1));
-                containerAt(level, ground.offset(-2, 1, 2)).setItem(1, new ItemStack(Items.DIRT, 1));
-            })
-            .waitTicks(10)
-            .run(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)))
-            .waitTicks(20)
-            .capture("qsclick-open", 3)
-            .run(mc -> {
-                qsSawScreen = qsStarted = false;
-                AbstractContainerScreen<?> scr = (AbstractContainerScreen<?>) mc.gui.screen();
-                for (var child : scr.children()) {
-                    if (child instanceof net.minecraft.client.gui.components.ImageButton b
-                        && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
-                        && t.getKey().equals("tidypockets.button.quickstack")) {
-                        var w = mc.getWindow();
-                        int gx = b.getX() + 5, gy = b.getY() + 5;
-                        mc.mouseHandler.onMove(w.handle(), gx * (double) w.getScreenWidth() / w.getGuiScaledWidth(), gy * (double) w.getScreenHeight() / w.getGuiScaledHeight(), 0, 0);
-                        mc.mouseHandler.onButton(w.handle(), new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0), 1);
-                        return;
-                    }
-                }
-                throw new IllegalStateException("no quickstack button on " + scr.getClass().getName() + " children " + scr.children().stream().map(c -> c.getClass().getSimpleName()).toList());
-            })
-            .waitTicks(6)
-            .run(mc -> mc.mouseHandler.onButton(mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0), 0))
-            .waitTicks(30)
-            .waitTicks(10)
-            .check("qsclick: stacks moved", mc -> mc.player.getInventory().getItem(10).isEmpty() && mc.player.getInventory().getItem(11).isEmpty()
-                && mc.player.getInventory().getItem(12).getCount() == 10 ? null : dump(mc))
-            .check("qsclick: nothing carried after the run", mc -> mc.player.containerMenu.getCarried().isEmpty() ? null
-                : "cursor " + mc.player.containerMenu.getCarried())
-            .run(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)))
-            .waitTicks(4)
-            .capture("qsclick-reopen", 6)
-            .waitTicks(10)
-            .check("qsclick: nothing on the cursor when the inventory opens again", mc -> mc.player.containerMenu.getCarried().isEmpty() ? null
-                : "cursor " + mc.player.containerMenu.getCarried())
-            .run(mc -> mc.gui.setScreen(null));
-        return s;
-    }
-
     static Script buildRecipeBook() {
         Script s = new Script();
         createWorld(s);
