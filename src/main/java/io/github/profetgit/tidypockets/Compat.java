@@ -216,7 +216,9 @@ public final class Compat {
     // ---- input events (1.21.9 replaced the loose arguments with event objects) ----
 
     public static boolean matches(KeyMapping mapping, io.github.profetgit.tidypockets.input.KeyEvt e) {
-        //? if >=1.21.9 {
+        //? if >=26.4 {
+        /*return mapping.matches(new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers(), false));
+        *///?} else if >=1.21.9 {
         return mapping.matches(new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers()));
         //?} else {
         /*return mapping.matches(e.key(), e.scancode());
@@ -231,8 +233,20 @@ public final class Compat {
         *///?}
     }
 
+    /** From 26.4 the container screen finds the slot under the real mouse position, so a self-test click moves the cursor first. */
+    private static void placeMouse(double x, double y) {
+        //? if >=26.4 {
+        /*Minecraft mc = Minecraft.getInstance();
+        int scale = mc.getWindow().getGuiScale();
+        var mouse = (io.github.profetgit.tidypockets.mixin.MouseHandlerAccessor) mc.mouseHandler;
+        mouse.tidypockets$setX(x * scale);
+        mouse.tidypockets$setY(y * scale);
+        *///?}
+    }
+
     /** Sends a press through the screen's own method (self-test). */
     public static boolean mouseClicked(net.minecraft.client.gui.components.events.GuiEventListener screen, io.github.profetgit.tidypockets.input.MouseEvt e, boolean doubleClick) {
+        placeMouse(e.x(), e.y());
         //? if >=1.21.9 {
         return screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(e.x(), e.y(), new net.minecraft.client.input.MouseButtonInfo(e.button(), e.modifiers())), doubleClick);
         //?} else {
@@ -246,6 +260,7 @@ public final class Compat {
     }
 
     public static boolean mouseReleased(net.minecraft.client.gui.components.events.GuiEventListener screen, io.github.profetgit.tidypockets.input.MouseEvt e) {
+        placeMouse(e.x(), e.y());
         //? if >=1.21.9 {
         return screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(e.x(), e.y(), new net.minecraft.client.input.MouseButtonInfo(e.button(), e.modifiers())));
         //?} else {
@@ -259,6 +274,7 @@ public final class Compat {
     }
 
     public static boolean mouseDragged(net.minecraft.client.gui.components.events.GuiEventListener screen, io.github.profetgit.tidypockets.input.MouseEvt e, double dx, double dy) {
+        placeMouse(e.x(), e.y());
         //? if >=1.21.9 {
         return screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(e.x(), e.y(), new net.minecraft.client.input.MouseButtonInfo(e.button(), e.modifiers())), dx, dy);
         //?} else {
@@ -272,7 +288,9 @@ public final class Compat {
     }
 
     public static boolean keyPressed(net.minecraft.client.gui.components.events.GuiEventListener screen, io.github.profetgit.tidypockets.input.KeyEvt e) {
-        //? if >=1.21.9 {
+        //? if >=26.4 {
+        /*return screen.keyPressed(new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers(), false));
+        *///?} else if >=1.21.9 {
         return screen.keyPressed(new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers()));
         //?} else {
         /*return screen.keyPressed(e.key(), e.scancode(), e.modifiers());
@@ -299,7 +317,11 @@ public final class Compat {
     }
 
     public static net.minecraft.client.input.KeyEvent vanilla(io.github.profetgit.tidypockets.input.KeyEvt e) {
+        //? if >=26.4 {
+        /*return new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers(), false);
+        *///?} else {
         return new net.minecraft.client.input.KeyEvent(e.key(), e.scancode(), e.modifiers());
+        //?}
     }
     //?}
 
@@ -466,6 +488,7 @@ public final class Compat {
 
     /** The wheel through the screen's own method (self-test; before 1.21.2 the container hook lives in the mouse handler). */
     public static boolean mouseScrolled(net.minecraft.client.gui.components.events.GuiEventListener screen, double x, double y, double sx, double sy) {
+        placeMouse(x, y);
         //? if >=1.21.2 {
         return screen.mouseScrolled(x, y, sx, sy);
         //?}
@@ -482,6 +505,24 @@ public final class Compat {
             handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAt(c, x, y, sy);
         }
         return handled;
+        *///?}
+    }
+
+    /** The slot under the mouse. From 26.4 the screen finds it from the live mouse position, not from coordinates. */
+    public static net.minecraft.world.inventory.Slot hoveredSlot(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+        //? if <26.4 {
+        return ((io.github.profetgit.tidypockets.mixin.AbstractContainerScreenAccessor) screen).tidypockets$hoveredSlot();
+        //?} else {
+        /*var w = ((io.github.profetgit.tidypockets.mixin.AbstractContainerScreenAccessor) screen).tidypockets$hoveredWidget();
+        return w == null ? null : w.slot();
+        *///?}
+    }
+
+    public static net.minecraft.world.inventory.Slot hoveredSlotAt(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen, double x, double y) {
+        //? if <26.4 {
+        return ((io.github.profetgit.tidypockets.mixin.AbstractContainerScreenAccessor) screen).tidypockets$hovered(x, y);
+        //?} else {
+        /*return hoveredSlot(screen);
         *///?}
     }
 }

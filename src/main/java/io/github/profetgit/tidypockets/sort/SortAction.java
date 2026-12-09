@@ -1,5 +1,6 @@
 package io.github.profetgit.tidypockets.sort;
 
+import io.github.profetgit.tidypockets.TidyPockets;
 import io.github.profetgit.tidypockets.anim.Anims;
 import io.github.profetgit.tidypockets.config.Conflicts;
 import io.github.profetgit.tidypockets.config.TidyConfig;
@@ -24,7 +25,18 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 
 public final class SortAction {
+    public static boolean testFail;
+    private static final java.util.Set<String> REPORTED = new java.util.HashSet<>();
+
     private SortAction() {}
+
+    private static String describe(List<Slot> slots) {
+        java.util.Set<String> ids = new java.util.TreeSet<>();
+        for (Slot s : slots) {
+            if (s.hasItem()) ids.add(String.valueOf(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem().getItem())));
+        }
+        return ids.toString();
+    }
 
     /** Sorts the region under {@code hovered} (null = background). Returns false if nothing was done. */
     public static boolean trySort(AbstractContainerScreen<?> screen, Slot hovered) {
@@ -39,12 +51,22 @@ public final class SortAction {
         if (region.kind() == Inv.Kind.MAIN && !cfg.sortHotbar) pullRemembered(menu, p);
 
         List<Slot> slots = region.slots();
-        Stack[] before = StackKeys.read(slots);
-        boolean[] locked = new boolean[slots.size()];
-        if (region.kind() != Inv.Kind.CONTAINER) {
-            for (int i = 0; i < locked.length; i++) locked[i] = SlotLocks.isLocked(Inv.index(slots.get(i)));
+        Stack[] before;
+        ClickPlanner.Plan plan;
+        try {
+            before = StackKeys.read(slots);
+            boolean[] locked = new boolean[slots.size()];
+            if (region.kind() != Inv.Kind.CONTAINER) {
+                for (int i = 0; i < locked.length; i++) locked[i] = SlotLocks.isLocked(Inv.index(slots.get(i)));
+            }
+            if (testFail) throw new IllegalStateException("test: planning");
+            plan = ClickPlanner.plan(before, locked);
+        } catch (RuntimeException e) {
+            if (REPORTED.add(String.valueOf(e.getMessage()))) {
+                TidyPockets.LOG.error("Sorting skipped, unexpected item or slot: {} in {}", e, describe(slots), e);
+            }
+            return false;
         }
-        ClickPlanner.Plan plan = ClickPlanner.plan(before, locked);
         ClickSender.clicks(menu, slots, plan.clicks());
 
         boolean[] moved = new boolean[slots.size()];
@@ -55,7 +77,11 @@ public final class SortAction {
         }
         Anims.sorted(slots, moved);
         if (cfg.sortSound) {
+            //? if <26.4 {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BUNDLE_INSERT, any ? 1.35f : 1.7f, 0.45f));
+            //?} else {
+            /*mc.getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BUNDLE_INSERT), any ? 1.35f : 1.7f, 0.45f));
+            *///?}
         }
         return true;
     }

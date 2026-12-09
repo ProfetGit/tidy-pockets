@@ -54,7 +54,7 @@ public final class MouseTweaks {
 
     /** The wheel over a container screen at a mouse position (before 1.21.2 the screens have no mouseScrolled of their own). */
     public static boolean scrolledAt(AbstractContainerScreen<?> screen, double x, double y, double scrollY) {
-        return scrolled(screen, ((io.github.profetgit.tidypockets.mixin.AbstractContainerScreenAccessor) screen).tidypockets$hovered(x, y), scrollY,
+        return scrolled(screen, io.github.profetgit.tidypockets.Compat.hoveredSlotAt(screen, x, y), scrollY,
             io.github.profetgit.tidypockets.Compat.shiftDown());
     }
 

@@ -11,7 +11,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AbstractWidget.class)
 public abstract class AbstractWidgetMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
+    //? if <26.4 {
     private void tidypockets$stepScroll(GuiGraphicsExtractor g, int mx, int my, float dt, CallbackInfo ci) {
+    //?} else {
+    /*private void tidypockets$stepScroll(GuiGraphicsExtractor g, CallbackInfo ci) {
+    *///?}
         if (this instanceof SmoothScroller s) s.tidypockets$step();
     }
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.0 — 2026-12-09
+
+- **Runs on Minecraft 26.4 (Fabric and NeoForge).** Everything works there as on 26.3: sorting, the animations, slot locks, the palette, Quick stack, the container buttons and search, and the settings screen. Forge for 26.4 follows when the loader is out.
+
+## 1.3.3 — 2026-12-09
+
+- **Sorting no longer crashes the game if it hits an unexpected item or slot (#7).** The sort is skipped and the problem is written to the log instead. The cause of the crash on that modpack is not confirmed, so this is a safety net: if sorting still does nothing there, the log now says which items were involved.
+- A mod error while handling a click on the inventory buttons or shortcut keys can no longer close the game either.
+
+## 1.3.2 — 2026-12-09
+
+- **Fixed: scrolling the creative item list no longer makes the items vanish for a moment; they now slide a few pixels into place (#9).**
+
+## 1.3.1 — 2026-12-09
+
+- **Fixed: the inventory buttons (Quick stack, and sort, deposit, restock and search on chests) now move with the window when you open or close the recipe book.**
+
 ## 1.3.0 — 2026-12-02
 
 - **New Quick stack: press Z (or click the new button on your inventory) and every chest, barrel and shulker box within reach takes the item types it already holds.** It opens each one in turn without showing a window, moves your matching items in, and closes it, so it works on any server and Realms, with no server mod. Locked slots and your hotbar stay put.

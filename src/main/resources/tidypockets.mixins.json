@@ -17,6 +17,7 @@
     "DropMixin",
     "EffectScreenLegacyMixin",
     "EmiScreenManagerMixin",
+    "EntityPortraitMixin",
     "GameRendererMixin",
     "GuiGraphicsExtractorAccessor",
     "GuiGraphicsExtractorMixin",
@@ -38,7 +39,8 @@
     "PostChainAccessor",
     "ScreenInvoker",
     "ScreenMixin",
-    "ScreenShiftMixin"
+    "ScreenShiftMixin",
+    "SlotWidgetMixin"
   ],
   "injectors": {
     "defaultRequire": 1

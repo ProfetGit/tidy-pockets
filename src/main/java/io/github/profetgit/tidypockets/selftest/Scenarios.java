@@ -106,6 +106,79 @@ final class Scenarios {
     }
 
     /** Quick stack: a key press, the inventory button, a trapped chest, a barrel, a locked slot, an abort. */
+    static Script buildRefillSneak() {
+        Script s = new Script();
+        createWorld(s);
+        s.run(mc -> mc.options.keyShift.setDown(true))
+            .waitTicks(6)
+            .check("refill-sneak: the player is sneaking", mc -> mc.player.isSecondaryUseActive() ? null : "not sneaking");
+        String[] targets = {"ground", "table", "chest"};
+        for (boolean palette : new boolean[] {false, true}) {
+            for (String target : targets) {
+                String tag = "refill-sneak " + (palette ? "palette " : "") + target + ": ";
+                resetInventory(s, inv -> {
+                    inv.setItem(0, new ItemStack(Items.STONE, 1));
+                    inv.setItem(20, new ItemStack(Items.STONE, 40));
+                    inv.setItem(1, new ItemStack(Items.COBBLESTONE, 1));
+                    inv.setItem(21, new ItemStack(Items.COBBLESTONE, 40));
+                });
+                s.server(server -> {
+                        if (target.equals("table")) server.overworld().setBlock(ground.offset(0, 1, 2), Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
+                        if (target.equals("chest")) server.overworld().setBlock(ground.offset(0, 1, 2), Blocks.CHEST.defaultBlockState(), 3);
+                    })
+                    .waitTicks(5);
+                select(s, 0);
+                s.run(mc -> {
+                    Palette.clear();
+                    TidyConfig.get().randomSpread = false;
+                    io.github.profetgit.tidypockets.palette.RandomPlace.rng = () -> 0.9;
+                    if (palette) {
+                        Palette.toggle(0, mc.player.getInventory().getItem(0));
+                        Palette.toggle(1, mc.player.getInventory().getItem(1));
+                    }
+                }).waitTicks(3);
+                int slot = palette ? 1 : 0;
+                s.run(mc -> {
+                        BlockPos at = target.equals("ground") ? ground.offset(0, 0, 2) : ground.offset(0, 1, 2);
+                        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, topOf(at));
+                    })
+                    .waitTicks(40)
+                    .check(tag + "hotbar stack refilled and stays", mc -> {
+                        String a = inv(mc, slot, slot == 1 ? Items.COBBLESTONE : Items.STONE, 40);
+                        return a != null ? a : inv(mc, slot == 1 ? 21 : 20, null, 0);
+                    })
+                    .check(tag + "still sneaking", mc -> mc.player.isSecondaryUseActive() ? null : "not sneaking")
+                    .server(Scenarios::snapshotPlayer)
+                    .check(tag + "server agrees", Scenarios::serverMatches)
+                    .capture("refill-sneak-" + (palette ? "palette-" : "") + target, 1);
+                if (target.equals("chest")) s.run(mc -> mc.player.closeContainer()).waitTicks(3);
+            }
+        }
+        resetInventory(s, inv -> {
+            inv.setItem(0, new ItemStack(Items.STONE, 1));
+            inv.setItem(20, new ItemStack(Items.STONE, 40));
+        });
+        select(s, 0);
+        s.run(mc -> Palette.clear());
+        for (int dx = -3; dx <= 3; dx++) {
+            int x = dx;
+            s.run(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, topOf(ground.offset(x, 0, 2)))).waitTicks(x == -3 ? 4 : 1);
+        }
+        s.waitTicks(40)
+            .check("refill-sneak rapid: 7 placed, 34 left in the hotbar slot", mc -> {
+                String a = inv(mc, 0, Items.STONE, 34);
+                return a != null ? a : inv(mc, 20, null, 0);
+            })
+            .server(Scenarios::snapshotPlayer)
+            .check("refill-sneak rapid: server agrees", Scenarios::serverMatches);
+        s.run(mc -> {
+            mc.options.keyShift.setDown(false);
+            io.github.profetgit.tidypockets.palette.RandomPlace.rng = null;
+            Palette.clear();
+        }).waitTicks(3);
+        return s;
+    }
+
     static Script buildQuickStack() {
         Script s = new Script();
         createWorld(s);
@@ -540,7 +613,9 @@ final class Scenarios {
     }
 
     private static void pressButton(net.minecraft.client.gui.components.Button b) {
-        //? if >=1.21.9 {
+        //? if >=26.4 {
+        /*b.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0, false));
+        *///?} else if >=1.21.9 {
         b.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
         //?} else {
         /*b.onPress();
@@ -585,6 +660,209 @@ final class Scenarios {
                 scr.debugRelease(p[0], p[1]);
             })
             .waitTicks(25);
+    }
+
+    private static String buttonsFollowScreen(Minecraft mc) {
+        AbstractContainerScreen<?> scr = (AbstractContainerScreen<?>) mc.gui.screen();
+        AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) scr;
+        int want = a.tidypockets$left() + a.tidypockets$width() - 18;
+        for (var child : scr.children()) {
+            if (child instanceof net.minecraft.client.gui.components.ImageButton b
+                && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().equals("tidypockets.button.quickstack")) {
+                return b.getX() == want && b.getY() == a.tidypockets$top() + 4 ? null : "quickstack button at " + b.getX() + "," + b.getY() + ", want " + want + "," + (a.tidypockets$top() + 4) + " (leftPos " + a.tidypockets$left() + ")";
+            }
+        }
+        return "no quickstack button";
+    }
+
+    private static void toggleRecipeBook(Minecraft mc) {
+        AbstractContainerScreen<?> scr = (AbstractContainerScreen<?>) mc.gui.screen();
+        AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) scr;
+        for (var child : scr.children()) {
+            if (child instanceof net.minecraft.client.gui.components.ImageButton b && b.getX() == a.tidypockets$left() + 104) {
+                io.github.profetgit.tidypockets.input.MouseEvt e = new io.github.profetgit.tidypockets.input.MouseEvt(b.getX() + 5, b.getY() + 5, LEFT, 0);
+                io.github.profetgit.tidypockets.Compat.mouseClicked(scr, e, false);
+                io.github.profetgit.tidypockets.Compat.mouseReleased(scr, e);
+                return;
+            }
+        }
+        throw new IllegalStateException("no recipe book button");
+    }
+
+    private static void probeCreativeGrid(Minecraft mc) {
+        AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) mc.gui.screen();
+        int k = (int) mc.getWindow().getGuiScale();
+        SelfTest.startProbe((a.tidypockets$left() + 9) * k, (a.tidypockets$top() + 18) * k, 162 * k, 90 * k);
+    }
+
+    private static String gridNeverEmpties(List<Integer> counts) {
+        if (counts.size() < 4) return "only " + counts.size() + " frames " + counts;
+        int base = Math.min(counts.get(0), counts.get(counts.size() - 1));
+        int min = counts.stream().mapToInt(Integer::intValue).min().getAsInt();
+        return min >= base * 0.9 ? null : "item pixels per frame " + counts + ", min " + min + " of " + base;
+    }
+
+    /** Scrolling the creative item grid: items slide, they never vanish mid-slide. */
+    static Script buildCreativeSlide() {
+        Script s = new Script();
+        createWorld(s);
+        s.server(server -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "gamemode creative @a"))
+            .waitTicks(10);
+        openCreative(s, CreativeModeTab.Type.CATEGORY);
+        for (int dir : new int[] {-1, 1, -1}) {
+            List<Integer>[] counts = new List[1];
+            s.waitTicks(20)
+                .run(Scenarios::probeCreativeGrid)
+                .capture("creativeslide" + dir, 12)
+                .waitTicks(4)
+                .run(mc -> io.github.profetgit.tidypockets.Compat.mouseScrolled(mc.gui.screen(), 213, 100, 0, dir))
+                .waitTicks(14)
+                .run(mc -> counts[0] = SelfTest.stopProbe())
+                .check("creativeslide: items stay visible while scrolling " + (dir < 0 ? "down" : "up"), mc -> gridNeverEmpties(counts[0]));
+        }
+        s.run(mc -> mc.player.closeContainer())
+            .server(server -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "gamemode survival @a"))
+            .waitTicks(5);
+        return s;
+    }
+
+    private static List<ItemStack> mainCopy(Minecraft mc) {
+        List<ItemStack> out = new ArrayList<>();
+        for (Slot sl : mainSlots(mc)) out.add(sl.getItem().copy());
+        return out;
+    }
+
+    private static String sameStacks(List<ItemStack> a, List<ItemStack> b) {
+        for (int i = 0; i < a.size(); i++) if (!ItemStack.matches(a.get(i), b.get(i))) return "slot " + i + ": " + a.get(i) + " -> " + b.get(i);
+        return null;
+    }
+
+    private static String mainSorted(Minecraft mc) {
+        List<Slot> main = mainSlots(mc);
+        return ClickPlanner.plan(StackKeys.read(main), new boolean[main.size()]).clicks().isEmpty() ? null : "main inventory is not sorted";
+    }
+
+    /** A failure while planning a sort never escapes into the game: nothing is sent, and the next sort works. */
+    static Script buildSortGuard() {
+        Script s = new Script();
+        List<ItemStack>[] before = new List[1];
+        createWorld(s);
+        s.server(server -> {
+                Inventory inv = player(server).getInventory();
+                inv.clearContent();
+                fill(inv, Inventory.SELECTION_SIZE, Inventory.INVENTORY_SIZE, 21, 0.75, false);
+            })
+            .waitTicks(10)
+            .run(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)))
+            .until("inventory screen", 100, mc -> mc.gui.screen() instanceof InventoryScreen)
+            .waitTicks(5)
+            .check("sortguard: inventory starts unsorted", mc -> mainSorted(mc) == null ? "already sorted" : null)
+            .run(mc -> {
+                before[0] = mainCopy(mc);
+                io.github.profetgit.tidypockets.sort.SortAction.testFail = true;
+                click(mc, mainSlots(mc).get(5), MIDDLE);
+                io.github.profetgit.tidypockets.sort.SortAction.testFail = false;
+            })
+            .waitTicks(10)
+            .check("sortguard: failing plan leaves the inventory unchanged", mc -> sameStacks(before[0], mainCopy(mc)))
+            .check("sortguard: screen still open", mc -> mc.gui.screen() instanceof InventoryScreen ? null : "screen closed")
+            .run(mc -> {
+                io.github.profetgit.tidypockets.inv.StackKeys.testFail = true;
+                io.github.profetgit.tidypockets.inv.StackKeys.forceRebuild();
+                click(mc, mainSlots(mc).get(5), MIDDLE);
+                io.github.profetgit.tidypockets.inv.StackKeys.testFail = false;
+            })
+            .waitTicks(15)
+            .check("sortguard: failing creative order falls back and still sorts", mc -> mainSorted(mc))
+            .server(server -> {
+                Inventory inv = player(server).getInventory();
+                inv.clearContent();
+                fill(inv, Inventory.SELECTION_SIZE, Inventory.INVENTORY_SIZE, 22, 0.75, false);
+            })
+            .waitTicks(10)
+            .run(mc -> {
+                io.github.profetgit.tidypockets.inv.StackKeys.forceRebuild();
+                click(mc, mainSlots(mc).get(5), MIDDLE);
+            })
+            .waitTicks(15)
+            .check("sortguard: a normal sort works afterwards", mc -> mainSorted(mc))
+            .run(mc -> mc.player.closeContainer())
+            .waitTicks(5);
+        return s;
+    }
+
+    /** Opening and closing the recipe book moves the inventory panel; the mod's buttons move with it. */
+    /** The quick stack button clicked with the real mouse: afterwards the cursor holds nothing, also when the inventory is opened again. */
+    static Script buildQuickStackClick(boolean creative) {
+        Script s = new Script();
+        createWorld(s);
+        resetInventory(s, inv -> {
+            inv.setItem(10, new ItemStack(Items.STONE, 20));
+            inv.setItem(11, new ItemStack(Items.DIRT, 5));
+            inv.setItem(12, new ItemStack(Items.TORCH, 10));
+        });
+        s.server(server -> {
+                if (creative) player(server).setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                ServerLevel level = server.overworld();
+                level.setBlock(ground.offset(-2, 1, 2), Blocks.CHEST.defaultBlockState(), 3);
+                containerAt(level, ground.offset(-2, 1, 2)).setItem(0, new ItemStack(Items.STONE, 1));
+                containerAt(level, ground.offset(-2, 1, 2)).setItem(1, new ItemStack(Items.DIRT, 1));
+            })
+            .waitTicks(10)
+            .run(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)))
+            .waitTicks(20)
+            .capture("qsclick-open", 3)
+            .run(mc -> {
+                qsSawScreen = qsStarted = false;
+                AbstractContainerScreen<?> scr = (AbstractContainerScreen<?>) mc.gui.screen();
+                for (var child : scr.children()) {
+                    if (child instanceof net.minecraft.client.gui.components.ImageButton b
+                        && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                        && t.getKey().equals("tidypockets.button.quickstack")) {
+                        var w = mc.getWindow();
+                        int gx = b.getX() + 5, gy = b.getY() + 5;
+                        mc.mouseHandler.onMove(w.handle(), gx * (double) w.getScreenWidth() / w.getGuiScaledWidth(), gy * (double) w.getScreenHeight() / w.getGuiScaledHeight(), 0, 0);
+                        mc.mouseHandler.onButton(w.handle(), new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0), 1);
+                        return;
+                    }
+                }
+                throw new IllegalStateException("no quickstack button on " + scr.getClass().getName() + " children " + scr.children().stream().map(c -> c.getClass().getSimpleName()).toList());
+            })
+            .waitTicks(6)
+            .run(mc -> mc.mouseHandler.onButton(mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0), 0))
+            .waitTicks(30)
+            .waitTicks(10)
+            .check("qsclick: stacks moved", mc -> mc.player.getInventory().getItem(10).isEmpty() && mc.player.getInventory().getItem(11).isEmpty()
+                && mc.player.getInventory().getItem(12).getCount() == 10 ? null : dump(mc))
+            .check("qsclick: nothing carried after the run", mc -> mc.player.containerMenu.getCarried().isEmpty() ? null
+                : "cursor " + mc.player.containerMenu.getCarried())
+            .run(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)))
+            .waitTicks(4)
+            .capture("qsclick-reopen", 6)
+            .waitTicks(10)
+            .check("qsclick: nothing on the cursor when the inventory opens again", mc -> mc.player.containerMenu.getCarried().isEmpty() ? null
+                : "cursor " + mc.player.containerMenu.getCarried())
+            .run(mc -> mc.gui.setScreen(null));
+        return s;
+    }
+
+    static Script buildRecipeBook() {
+        Script s = new Script();
+        createWorld(s);
+        s.run(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)))
+            .waitTicks(5)
+            .check("recipebook: button on the closed panel", Scenarios::buttonsFollowScreen)
+            .capture("recipebook-closed", 3)
+            .run(Scenarios::toggleRecipeBook)
+            .waitTicks(10)
+            .capture("recipebook-open", 3)
+            .check("recipebook: button follows the panel when the book opens", Scenarios::buttonsFollowScreen)
+            .run(Scenarios::toggleRecipeBook)
+            .waitTicks(10)
+            .check("recipebook: button follows the panel when the book closes", Scenarios::buttonsFollowScreen)
+            .run(mc -> mc.gui.setScreen(null));
+        return s;
     }
 
     /** With other inventory and recipe mods installed: sorting still works, overlaps are switched off, overlays stay put. */
@@ -849,7 +1127,7 @@ final class Scenarios {
         int[] n = {0};
         return mc -> {
             if (!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c)) return false;
-            Slot h = ((io.github.profetgit.tidypockets.mixin.AbstractContainerScreenAccessor) c).tidypockets$hoveredSlot();
+            Slot h = io.github.profetgit.tidypockets.Compat.hoveredSlot(c);
             if (h != null && target.test(h)) return true;
             if (n[0]++ % 8 != 0) return false;
             Slot goal = null;
@@ -1918,7 +2196,11 @@ final class Scenarios {
                 for (int bit = 1; bit < 1 << 16; bit <<= 1) {
                     var ours = new io.github.profetgit.tidypockets.input.KeyEvt(0, 0, bit);
                     var mouse = new io.github.profetgit.tidypockets.input.MouseEvt(0, 0, 0, bit);
+                    //? if >=26.4 {
+                    /*var theirs = new net.minecraft.client.input.KeyEvent(0, 0, bit, false);
+                    *///?} else {
                     var theirs = new net.minecraft.client.input.KeyEvent(0, 0, bit);
+                    //?}
                     if (ours.hasShiftDown() != theirs.hasShiftDown() || mouse.hasShiftDown() != theirs.hasShiftDown()) return "shift, bit " + bit;
                     if (ours.hasControlDown() != theirs.hasControlDown() || mouse.hasControlDown() != theirs.hasControlDown()) return "ctrl, bit " + bit;
                 }

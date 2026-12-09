@@ -18,9 +18,14 @@ public interface AbstractContainerScreenAccessor {
     @Accessor("imageHeight")
     int tidypockets$height();
 
+    //? if <26.4 {
     @Accessor("hoveredSlot")
     net.minecraft.world.inventory.Slot tidypockets$hoveredSlot();
 
     @org.spongepowered.asm.mixin.gen.Invoker("getHoveredSlot")
     net.minecraft.world.inventory.Slot tidypockets$hovered(double x, double y);
+    //?} else {
+    /*@org.spongepowered.asm.mixin.gen.Invoker("getHoveredSlot")
+    net.minecraft.client.gui.components.inventory.SlotWidget tidypockets$hoveredWidget();
+    *///?}
 }

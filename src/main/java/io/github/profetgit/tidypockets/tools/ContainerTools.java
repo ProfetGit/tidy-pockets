@@ -9,7 +9,6 @@ import io.github.profetgit.tidypockets.inv.Inv;
 import io.github.profetgit.tidypockets.lock.SlotLocks;
 import io.github.profetgit.tidypockets.mixin.AbstractContainerScreenAccessor;
 import io.github.profetgit.tidypockets.mixin.ScreenInvoker;
-import io.github.profetgit.tidypockets.sort.SortAction;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
@@ -33,6 +32,10 @@ public final class ContainerTools {
     private static EditBox search;
     private static AbstractContainerScreen<?> searchScreen;
     private static boolean refocus;
+    private static final List<Placed> placed = new java.util.ArrayList<>();
+    private static AbstractContainerScreen<?> placedScreen;
+
+    private record Placed(net.minecraft.client.gui.components.AbstractWidget w, int dx, int dy) {}
 
     private ContainerTools() {}
 
@@ -47,6 +50,8 @@ public final class ContainerTools {
         search = null;
         searchScreen = null;
         refocus = false;
+        placed.clear();
+        placedScreen = screen;
         LocalPlayer p = Minecraft.getInstance().player;
         TidyConfig cfg = TidyConfig.get();
         if (p == null) return;
@@ -61,9 +66,9 @@ public final class ContainerTools {
         ScreenInvoker inv = (ScreenInvoker) screen;
         int x = a.tidypockets$left() + a.tidypockets$width() - 7 - 11, y = a.tidypockets$top() + 4;
         if (cfg.containerButtons) {
-            button(inv, x, y, "sort", () -> SortAction.trySort(screen, null));
-            button(inv, x - 12, y, "deposit", () -> deposit(screen));
-            button(inv, x - 24, y, "restock", () -> restock(screen));
+            button(inv, x, y, "sort", () -> io.github.profetgit.tidypockets.screen.ScreenInput.sort(screen, null));
+            button(inv, x - 12, y, "deposit", () -> io.github.profetgit.tidypockets.screen.ScreenInput.guardedRun("deposit", () -> deposit(screen)));
+            button(inv, x - 24, y, "restock", () -> io.github.profetgit.tidypockets.screen.ScreenInput.guardedRun("restock", () -> restock(screen)));
             x -= 36;
         }
         if (cfg.search) {
@@ -77,6 +82,7 @@ public final class ContainerTools {
             box.setMaxLength(40);
             box.setVisible(false);
             search = addWidget(inv, box);
+            place(box, a);
             searchScreen = screen;
         }
     }
@@ -88,6 +94,20 @@ public final class ContainerTools {
         screen.tidypockets$children().add(widget);
         screen.tidypockets$narratables().add(widget);
         return widget;
+    }
+
+    private static void place(net.minecraft.client.gui.components.AbstractWidget w, AbstractContainerScreenAccessor a) {
+        placed.add(new Placed(w, w.getX() - a.tidypockets$left(), w.getY() - a.tidypockets$top()));
+    }
+
+    /** Vanilla moves the panel without a re-init (recipe book); the buttons follow it. */
+    public static void follow(AbstractContainerScreen<?> screen) {
+        if (placedScreen != screen) return;
+        AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
+        for (Placed p : placed) {
+            p.w().setX(a.tidypockets$left() + p.dx());
+            p.w().setY(a.tidypockets$top() + p.dy());
+        }
     }
 
     private static void button(ScreenInvoker screen, int x, int y, String name, Runnable action) {
@@ -107,17 +127,34 @@ public final class ContainerTools {
         *///?}
         if (!io.github.profetgit.tidypockets.selftest.SelfTest.active()) b.setTooltip(Tooltip.create(Component.translatable("tidypockets.button." + name)));
         addWidget(screen, b);
+        placed.add(new Placed(b, x - leftOf(screen), y - topOf(screen)));
+    }
+
+    private static int leftOf(Object screen) {
+        return ((AbstractContainerScreenAccessor) screen).tidypockets$left();
+    }
+
+    private static int topOf(Object screen) {
+        return ((AbstractContainerScreenAccessor) screen).tidypockets$top();
     }
 
     // ---- search ----
 
     public static boolean searchOpen(AbstractContainerScreen<?> screen) {
+        //? if <26.4 {
         return search != null && searchScreen == screen && search.visible;
+        //?} else {
+        /*return search != null && searchScreen == screen && search.isVisible();
+        *///?}
     }
 
     public static void toggleSearch(AbstractContainerScreen<?> screen) {
         if (search == null || searchScreen != screen) return;
+        //? if <26.4 {
         boolean show = !search.visible;
+        //?} else {
+        /*boolean show = !search.isVisible();
+        *///?}
         search.setVisible(show);
         if (show) {
             screen.setFocused(search);

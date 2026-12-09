@@ -25,7 +25,28 @@ import net.minecraft.world.inventory.Slot;
 public final class ScreenInput {
     private ScreenInput() {}
 
+    /** No exception from the mod's own click handling may reach the game's input dispatch. */
+    public static boolean guarded(String what, java.util.function.BooleanSupplier action) {
+        try {
+            return action.getAsBoolean();
+        } catch (RuntimeException e) {
+            io.github.profetgit.tidypockets.TidyPockets.LOG.error("Tidy Pockets {} failed and was skipped", what, e);
+            return false;
+        }
+    }
+
+    public static void guardedRun(String what, Runnable action) {
+        guarded(what, () -> {
+            action.run();
+            return true;
+        });
+    }
+
     public static boolean mouseClicked(AbstractContainerScreen<?> screen, Slot slot, MouseEvt e) {
+        return guarded("mouse click", () -> mouseClickedInner(screen, slot, e));
+    }
+
+    private static boolean mouseClickedInner(AbstractContainerScreen<?> screen, Slot slot, MouseEvt e) {
         if (Minecraft.getInstance().player == null) return false;
         if (Compat.matchesMouse(Keys.SORT, e)) return sort(screen, slot);
         if (e.button() == InputConstants.MOUSE_BUTTON_LEFT && Compat.isHeld(Keys.LOCK) && toggleLock(screen, slot)) return true;
@@ -40,7 +61,11 @@ public final class ScreenInput {
         SlotLocks.toggle(i, slot.getItem());
         boolean on = SlotLocks.isLocked(i);
         Minecraft.getInstance().getSoundManager().play(
+            //? if <26.4 {
             SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), on ? 1.4f : 1.0f, 0.4f));
+            //?} else {
+            /*SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, on ? 1.4f : 1.0f, 0.4f));
+            *///?}
         return true;
     }
 
@@ -56,6 +81,10 @@ public final class ScreenInput {
 
     /** What the sort key does in a screen, for input that is not a mouse click. */
     public static boolean sort(AbstractContainerScreen<?> screen, Slot hovered) {
+        return guarded("sort", () -> sortInner(screen, hovered));
+    }
+
+    private static boolean sortInner(AbstractContainerScreen<?> screen, Slot hovered) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null || Creative.tab(screen) == Creative.Tab.ITEMS) return false;
         if (p.hasInfiniteMaterials() && hovered != null && hovered.hasItem()) return false;
@@ -65,6 +94,10 @@ public final class ScreenInput {
 
     /** Quick stack from the player's own inventory screen (the screen closes first) or, with no screen, from the world. */
     public static boolean quickStack(AbstractContainerScreen<?> screen) {
+        return guarded("quick stack", () -> quickStackInner(screen));
+    }
+
+    private static boolean quickStackInner(AbstractContainerScreen<?> screen) {
         Minecraft mc = Minecraft.getInstance();
         if (!TidyConfig.get().quickStack || mc.player == null) return false;
         if (screen != null) {
@@ -90,6 +123,10 @@ public final class ScreenInput {
     }
 
     public static boolean keyPressed(AbstractContainerScreen<?> screen, Slot hovered, KeyEvt e) {
+        return guarded("key press", () -> keyPressedInner(screen, hovered, e));
+    }
+
+    private static boolean keyPressedInner(AbstractContainerScreen<?> screen, Slot hovered, KeyEvt e) {
         Creative.Tab tab = Creative.tab(screen);
         if (Compat.matches(Keys.PALETTE, e) && palette(screen, hovered, Compat.shiftDown())) return true;
         if (Compat.matches(Keys.QUICK_STACK, e) && quickStack(screen)) return true;

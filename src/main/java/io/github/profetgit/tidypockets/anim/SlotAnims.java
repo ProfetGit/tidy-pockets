@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if <26.4
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
@@ -109,11 +110,16 @@ public final class SlotAnims {
         int count = s.getItem().getCount();
         Integer before = COUNTS.put(s, count);
         if (SEEN.put(s, true) == null) return;
-        if (before != null && before != count && count > 0 && TidyConfig.get().animCountBump && !POPS.containsKey(s)) bump(s);
+        if (before != null && before != count && count > 0 && TidyConfig.get().animCountBump && !POPS.containsKey(s) && !CreativeSlide.sliding()) bump(s);
     }
 
     /** Before vanilla draws the slot's item. Returns false to skip drawing it (fully shrunk). */
     public static boolean before(GuiGraphicsExtractor g, Slot s) {
+        return before(g, s, 0, 0);
+    }
+
+    /** {@code ox}/{@code oy}: where the screen's slot origin sits in the drawing space (26.4 draws slots in screen coordinates). */
+    public static boolean before(GuiGraphicsExtractor g, Slot s, int ox, int oy) {
         pushed = false;
         trackCount(s);
         double k = scale(s), dx = shakeOffset(s);
@@ -121,17 +127,17 @@ public final class SlotAnims {
         ItemStack under = FlyAnims.under(s);
         if (under != null) {
             if (!under.isEmpty()) {
-                g.item(under, s.x, s.y);
-                g.itemDecorations(Minecraft.getInstance().font, under, s.x, s.y);
+                g.item(under, s.x + ox, s.y + oy);
+                g.itemDecorations(Minecraft.getInstance().font, under, s.x + ox, s.y + oy);
             }
             return false;
         }
         if (k != 1 || dx != 0) {
             Matrix3x2fStack pose = g.pose();
             pose.pushMatrix();
-            pose.translate((float) (s.x + 8 + dx), s.y + 8);
+            pose.translate((float) (s.x + ox + 8 + dx), s.y + oy + 8);
             pose.scale((float) k, (float) k);
-            pose.translate(-s.x - 8, -s.y - 8);
+            pose.translate(-s.x - ox - 8, -s.y - oy - 8);
             pushed = true;
         }
         return true;
@@ -154,7 +160,11 @@ public final class SlotAnims {
         if (p == null || !p.puff || !Ease.enabled()) return;
         int frame = puffFrame(effectMs(Ease.now() - p.start), p.delay);
         if (frame < 0) return;
+        //? if <26.4 {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, PUFF[frame], s.x, s.y, 16, 16);
+        //?} else {
+        /*g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, PUFF[frame], s.x, s.y, 16, 16);
+        *///?}
     }
 
     public static void clear() {

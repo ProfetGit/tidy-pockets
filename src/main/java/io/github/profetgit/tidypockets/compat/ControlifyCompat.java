@@ -12,7 +12,6 @@ import io.github.profetgit.tidypockets.input.Keys;
 import io.github.profetgit.tidypockets.inv.Creative;
 import io.github.profetgit.tidypockets.inv.Inv;
 import io.github.profetgit.tidypockets.lock.SlotLocks;
-import io.github.profetgit.tidypockets.mixin.AbstractContainerScreenAccessor;
 import io.github.profetgit.tidypockets.palette.Palette;
 import net.minecraft.world.entity.player.Inventory;
 import io.github.profetgit.tidypockets.screen.ScreenInput;
@@ -101,7 +100,7 @@ public final class ControlifyCompat implements ControlifyEntrypoint {
         if (controller == null) return;
         if (quickStack.on(controller).justPressed()) press("quick_stack", current instanceof AbstractContainerScreen<?> s ? s : null, null);
         if (!(current instanceof AbstractContainerScreen<?> screen)) return;
-        var hovered = ((AbstractContainerScreenAccessor) screen).tidypockets$hoveredSlot();
+        var hovered = io.github.profetgit.tidypockets.Compat.hoveredSlot(screen);
         if (sort.on(controller).justPressed()) press("sort", screen, hovered);
         if (lock.on(controller).justPressed()) press("lock", screen, hovered);
         if (palette.on(controller).justPressed()) press("palette", screen, hovered);
@@ -117,7 +116,7 @@ public final class ControlifyCompat implements ControlifyEntrypoint {
         var screen = Minecraft.getInstance().gui.screen();
         String slot = "-";
         if (screen instanceof AbstractContainerScreen<?> c) {
-            var h = ((AbstractContainerScreenAccessor) c).tidypockets$hoveredSlot();
+            var h = io.github.profetgit.tidypockets.Compat.hoveredSlot(c);
             slot = h == null ? "none" : String.valueOf(h.index);
         }
         return "controller=" + api.getCurrentController().map(c -> c.name()).orElse("none") + " mode=" + api.currentInputMode() + " hovered=" + slot;

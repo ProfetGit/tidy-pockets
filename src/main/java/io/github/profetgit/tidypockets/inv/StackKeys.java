@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 /** Converts real stacks into the pure {@link ItemKey}/{@link Stack} model, ordered like the creative inventory. */
 public final class StackKeys {
     private static Object builtFor;
+    public static boolean testFail;
     private static final Map<Item, Integer> ITEM_ORDER = new HashMap<>();
     private static final Map<Item, List<ItemStack>> VARIANTS = new HashMap<>();
 
@@ -75,22 +76,33 @@ public final class StackKeys {
         return (long) base * 4096 + v;
     }
 
+    public static void forceRebuild() {
+        builtFor = null;
+    }
+
     /** Rebuilds the creative order for the current world; call before {@link #key} when no slots are read. */
     public static void ensureOrder() {
         Minecraft mc = Minecraft.getInstance();
         ClientPacketListener conn = mc.getConnection();
         if (conn == null || builtFor == conn.registryAccess()) return;
         builtFor = conn.registryAccess();
-        CreativeModeTabs.tryRebuildTabContents(conn.enabledFeatures(), false, conn.registryAccess());
         ITEM_ORDER.clear();
         VARIANTS.clear();
-        int next = 0;
-        for (CreativeModeTab tab : CreativeModeTabs.allTabs()) {
-            if (tab.getType() != CreativeModeTab.Type.CATEGORY) continue;
-            for (ItemStack s : tab.getDisplayItems()) {
-                if (ITEM_ORDER.putIfAbsent(s.getItem(), next) == null) next++;
-                VARIANTS.computeIfAbsent(s.getItem(), k -> new java.util.ArrayList<>()).add(s);
+        try {
+            if (testFail) throw new IllegalStateException("test: creative order");
+            CreativeModeTabs.tryRebuildTabContents(conn.enabledFeatures(), false, conn.registryAccess());
+            int next = 0;
+            for (CreativeModeTab tab : CreativeModeTabs.allTabs()) {
+                if (tab.getType() != CreativeModeTab.Type.CATEGORY) continue;
+                for (ItemStack s : tab.getDisplayItems()) {
+                    if (ITEM_ORDER.putIfAbsent(s.getItem(), next) == null) next++;
+                    VARIANTS.computeIfAbsent(s.getItem(), k -> new java.util.ArrayList<>()).add(s);
+                }
             }
+        } catch (RuntimeException e) {
+            ITEM_ORDER.clear();
+            VARIANTS.clear();
+            io.github.profetgit.tidypockets.TidyPockets.LOG.warn("Creative order unavailable, sorting by item id: {}", e.toString());
         }
     }
 }

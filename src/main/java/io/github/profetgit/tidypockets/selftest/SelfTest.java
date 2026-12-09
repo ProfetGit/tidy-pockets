@@ -74,6 +74,12 @@ public final class SelfTest {
             steps = switch (MODE) {
                 case "compat" -> Scenarios.buildCompat().steps;
                 case "pad" -> Scenarios.buildPad().steps;
+                case "creativeslide" -> Scenarios.buildCreativeSlide().steps;
+                case "sortguard" -> Scenarios.buildSortGuard().steps;
+                case "qsclick" -> Scenarios.buildQuickStackClick(false).steps;
+                case "qsclickc" -> Scenarios.buildQuickStackClick(true).steps;
+                case "recipebook" -> Scenarios.buildRecipeBook().steps;
+                case "refillsneak" -> Scenarios.buildRefillSneak().steps;
                 case "quickstack" -> Scenarios.buildQuickStack().steps;
                 case "showcase" -> Showcase.build().steps;
                 case "ui" -> Scenarios.buildUi().steps;
@@ -134,10 +140,47 @@ public final class SelfTest {
         }));
     }
 
+    private static int[] probeRect;
+    private static final List<Integer> PROBE = java.util.Collections.synchronizedList(new ArrayList<>());
+
+    static void startProbe(int x, int y, int w, int h) {
+        PROBE.clear();
+        probeRect = new int[] {x, y, w, h};
+    }
+
+    static List<Integer> stopProbe() {
+        probeRect = null;
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException ignored) {
+        }
+        return new ArrayList<>(PROBE);
+    }
+
+    private static void probeFrame(Minecraft mc) {
+        int[] r = probeRect;
+        if (r == null) return;
+        Screenshot.takeScreenshot(io.github.profetgit.tidypockets.Compat.mainTarget(mc), (NativeImage img) -> {
+            int n = 0;
+            try (img) {
+                java.nio.ByteBuffer b = io.github.profetgit.tidypockets.Compat.pixelBytes(img);
+                for (int y = r[1]; y < r[1] + r[3] && y < img.getHeight(); y++) {
+                    for (int x = r[0]; x < r[0] + r[2] && x < img.getWidth(); x++) {
+                        int o = (y * img.getWidth() + x) * 4;
+                        int c0 = b.get(o) & 255, c1 = b.get(o + 1) & 255, c2 = b.get(o + 2) & 255;
+                        if (Math.abs(c0 - c1) > 6 || Math.abs(c1 - c2) > 6) n++;
+                    }
+                }
+            }
+            PROBE.add(n);
+        });
+    }
+
     public static void onFrame(Minecraft mc) {
         frames++;
         Director.frame(mc);
         captureRegion(mc);
+        probeFrame(mc);
         if (captureLeft <= 0) return;
         long ms = (System.nanoTime() - captureStart) / 1_000_000;
         Path out = Path.of(OUT, "frames", captureName, String.format("f%03d_%04dms.png", captureFrame++, ms));
