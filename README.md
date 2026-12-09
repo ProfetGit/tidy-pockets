@@ -5,7 +5,7 @@
 <a href="https://ko-fi.com/profetgit"><img src="https://raw.githubusercontent.com/ProfetGit/assets/main/buttons/kofi.webp" alt="Ko-fi" width="23.96%"></a>
 </p>
 
-![Fabric, Quilt, Forge and NeoForge. Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3.](https://raw.githubusercontent.com/ProfetGit/tidy-pockets/main/docs/page/tags.webp)
+![Fabric, Quilt, Forge and NeoForge. Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 and 26.4.](https://raw.githubusercontent.com/ProfetGit/tidy-pockets/main/docs/page/tags-0801fe56.webp)
 
 ![Middle-click a chest or your inventory and it is sorted at once.](https://raw.githubusercontent.com/ProfetGit/tidy-pockets/main/docs/page/hero-05e5b615.webp)
 
