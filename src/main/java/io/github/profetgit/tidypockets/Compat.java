@@ -241,6 +241,7 @@ public final class Compat {
         var mouse = (io.github.profetgit.tidypockets.mixin.MouseHandlerAccessor) mc.mouseHandler;
         mouse.tidypockets$setX(x * scale);
         mouse.tidypockets$setY(y * scale);
+        mc.setLastInputType(net.minecraft.client.InputType.MOUSE);
         *///?}
     }
 

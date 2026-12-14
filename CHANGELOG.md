@@ -2,6 +2,8 @@
 
 ## 1.4.2 — 2026-12-14
 
+- **Minecraft 26.4: now on Forge too.**
+
 - **Fixed: on a laggy server, quickly placing blocks could make Refill send the stack it had just put in your hand back into your inventory.**
 
 ## 1.4.1 — 2026-12-14
