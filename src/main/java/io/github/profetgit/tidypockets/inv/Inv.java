@@ -2,13 +2,20 @@ package io.github.profetgit.tidypockets.inv;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.inventory.Slot;
 
@@ -30,8 +37,45 @@ public final class Inv {
     }
 
     public static boolean isStorage(AbstractContainerMenu menu) {
+        return isVanillaStorage(menu) || isModdedGrid(menu);
+    }
+
+    public static boolean isVanillaStorage(AbstractContainerMenu menu) {
         return menu instanceof ChestMenu || menu instanceof ShulkerBoxMenu || menu instanceof HopperMenu
             || menu instanceof DispenserMenu;
+    }
+
+    /**
+     * A mod's menu counts as storage only when everything outside the player's inventory is one plain grid of at least
+     * three rows' worth of slots, so machines get no buttons. Slot limits go up to 99, what a plain container reports
+     * from 1.20.5.
+     */
+    private static boolean isModdedGrid(AbstractContainerMenu menu) {
+        if (menu.getClass().getName().startsWith("net.minecraft.")) return false;
+        Container box = null;
+        Set<Integer> xs = new TreeSet<>(), ys = new TreeSet<>();
+        Set<Long> cells = new HashSet<>();
+        int n = 0;
+        for (Slot s : menu.slots) {
+            if (s.container instanceof Inventory) continue;
+            if (box == null) box = s.container;
+            if (s.container != box || s instanceof ResultSlot || box instanceof ResultContainer || box instanceof CraftingContainer
+                || s.getMaxStackSize() > 99 || s.getItem().getCount() > s.getItem().getMaxStackSize()) return false;
+            xs.add(s.x);
+            ys.add(s.y);
+            cells.add((long) s.x << 32 | s.y & 0xFFFFFFFFL);
+            n++;
+        }
+        return n >= 27 && cells.size() == n && xs.size() * ys.size() == n && evenlySpaced(xs) && evenlySpaced(ys);
+    }
+
+    private static boolean evenlySpaced(Set<Integer> sorted) {
+        Integer last = null;
+        for (int v : sorted) {
+            if (last != null && v - last != 18) return false;
+            last = v;
+        }
+        return true;
     }
 
     /** Player inventory slots whose inventory index is in [from, to), ordered by that index. */

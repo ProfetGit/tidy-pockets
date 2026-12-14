@@ -145,6 +145,7 @@ public abstract class AbstractContainerScreenMixin {
     @Inject(method = "extractTooltip", at = @At("HEAD"))
     private void tidypockets$followPanel(GuiGraphicsExtractor g, int mx, int my, CallbackInfo ci) {
         ContainerTools.follow((AbstractContainerScreen<?>) (Object) this);
+        ContainerTools.drawOver((AbstractContainerScreen<?>) (Object) this, g, mx, my);
     }
     //?} else {
     /*@Inject(method = "updateScreenPositions", at = @At("TAIL"))
@@ -156,6 +157,11 @@ public abstract class AbstractContainerScreenMixin {
     @Inject(method = "init", at = @At("TAIL"))
     private void tidypockets$init(CallbackInfo ci) {
         ContainerTools.init((AbstractContainerScreen<?>) (Object) this);
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void tidypockets$tick(CallbackInfo ci) {
+        ContainerTools.tick((AbstractContainerScreen<?>) (Object) this);
     }
 
     //? if >=1.21.9 {

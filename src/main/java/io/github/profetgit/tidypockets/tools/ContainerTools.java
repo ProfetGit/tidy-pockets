@@ -34,6 +34,8 @@ public final class ContainerTools {
     private static boolean refocus;
     private static final List<Placed> placed = new java.util.ArrayList<>();
     private static AbstractContainerScreen<?> placedScreen;
+    private static AbstractContainerScreen<?> waiting;
+    private static AbstractContainerScreen<?> modded;
 
     private record Placed(net.minecraft.client.gui.components.AbstractWidget w, int dx, int dy) {}
 
@@ -52,6 +54,8 @@ public final class ContainerTools {
         refocus = false;
         placed.clear();
         placedScreen = screen;
+        waiting = null;
+        modded = null;
         LocalPlayer p = Minecraft.getInstance().player;
         TidyConfig cfg = TidyConfig.get();
         if (p == null) return;
@@ -61,7 +65,29 @@ public final class ContainerTools {
                 () -> io.github.profetgit.tidypockets.screen.ScreenInput.quickStack(screen));
             return;
         }
+        // a mod's screen may lay out its slots and panel only after this (LibGui lists every slot twice until then)
+        if (Inv.isVanillaStorage(screen.getMenu())) addTools(screen);
+        else waiting = screen;
+    }
+
+    public static void tick(AbstractContainerScreen<?> screen) {
+        if (waiting != screen) return;
+        waiting = null;
         if (!Inv.isStorage(screen.getMenu())) return;
+        addTools(screen);
+        modded = screen;
+    }
+
+    //? if <26.4 {
+    /** A mod's screen may paint its panel over the widgets (LibGui does), so ours are drawn again on top. */
+    public static void drawOver(AbstractContainerScreen<?> screen, net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my) {
+        if (modded != screen) return;
+        for (Placed p : placed) p.w().extractRenderState(g, mx, my, 0);
+    }
+    //?}
+
+    private static void addTools(AbstractContainerScreen<?> screen) {
+        TidyConfig cfg = TidyConfig.get();
         AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
         ScreenInvoker inv = (ScreenInvoker) screen;
         int x = a.tidypockets$left() + a.tidypockets$width() - 7 - 11, y = a.tidypockets$top() + 4;
@@ -76,7 +102,7 @@ public final class ContainerTools {
                 toggleSearch(screen);
                 refocus = searchOpen(screen);
             });
-            EditBox box = new EditBox(Minecraft.getInstance().font, a.tidypockets$left() + 2, a.tidypockets$top() - 14, 110, 12,
+            EditBox box = new EditBox(Minecraft.getInstance().font, a.tidypockets$left() + 2, Math.max(0, a.tidypockets$top() - 14), 110, 12,
                 Component.translatable("tidypockets.search"));
             box.setHint(Component.translatable("tidypockets.search.hint"));
             box.setMaxLength(40);

@@ -14,8 +14,8 @@ public abstract class MouseScrollLegacyMixin {
         target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDDD)Z"))
     private boolean tidypockets$scrolled(net.minecraft.client.gui.screens.Screen screen, double x, double y, double scrollX, double scrollY) {
         boolean handled = screen.mouseScrolled(x, y, scrollX, scrollY);
-        if (!handled && screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
-            handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAt(c, x, y, scrollY);
+        if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
+            handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAfter(c, handled, x, y, scrollY);
         }
         return handled;
     }
@@ -28,8 +28,8 @@ public abstract class MouseScrollLegacyMixin {
         target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDD)Z"))
     private boolean tidypockets$scrolled(net.minecraft.client.gui.screens.Screen screen, double x, double y, double scrollY) {
         boolean handled = screen.mouseScrolled(x, y, scrollY);
-        if (!handled && screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
-            handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAt(c, x, y, scrollY);
+        if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
+            handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAfter(c, handled, x, y, scrollY);
         }
         return handled;
     }

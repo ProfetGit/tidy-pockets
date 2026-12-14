@@ -295,7 +295,7 @@ public final class QuickStackRunner {
 
     private static void deposit(Minecraft mc, LocalPlayer p) {
         AbstractContainerMenu menu = opened;
-        if (!Inv.isStorage(menu)) {
+        if (!Inv.isVanillaStorage(menu)) {
             skip(mc);
             return;
         }

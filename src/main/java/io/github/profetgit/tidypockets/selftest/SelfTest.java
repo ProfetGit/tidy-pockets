@@ -58,10 +58,11 @@ public final class SelfTest {
             TidyPockets.LOG.info("[selftest] step {}/{} screen={}", index, steps == null ? 0 : steps.size(),
                 mc.gui.screen() == null ? null : mc.gui.screen().getClass().getSimpleName());
         }
-        if (steps == null && (MODE.equals("remote") || MODE.equals("mp-quickstack"))) {
+        if (steps == null && (MODE.equals("remote") || MODE.equals("mp-quickstack") || MODE.equals("mp-refill"))) {
             if (mc.player == null || mc.level == null || mc.gui.screen() != null || ++titleTicks < 40) return;
             record("joined server", true, "connected over localhost");
-            steps = (MODE.equals("remote") ? Scenarios.buildRemote() : Scenarios.buildQuickStackRemote()).steps;
+            steps = (MODE.equals("remote") ? Scenarios.buildRemote()
+                : MODE.equals("mp-refill") ? Scenarios.buildRefillRemote() : Scenarios.buildQuickStackRemote()).steps;
         }
         if (steps == null) {
             if (!io.github.profetgit.tidypockets.Compat.gameLoaded(mc) || !(mc.gui.screen() instanceof TitleScreen) || ++titleTicks < 20) return;
@@ -81,6 +82,7 @@ public final class SelfTest {
                 case "quickstack" -> Scenarios.buildQuickStack().steps;
                 case "showcase" -> Showcase.build().steps;
                 case "ui" -> Scenarios.buildUi().steps;
+                case "modded" -> Scenarios.buildModded().steps;
                 case "packpop" -> Scenarios.buildPackPop().steps;
                 default -> Scenarios.build().steps;
             };

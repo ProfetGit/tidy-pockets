@@ -31,6 +31,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -103,6 +104,163 @@ final class Scenarios {
         BlockState st = level.getBlockState(at);
         if (st.getBlock() instanceof ChestBlock cb) return ChestBlock.getContainer(cb, st, level, at, true);
         return (Container) level.getBlockEntity(at);
+    }
+
+    /** Refill against a dedicated server: the harness sets blocks and items by console, this plays with real held keys. */
+    static Script buildRefillRemote() {
+        Script s = new Script();
+        refillStage(s, "bridge", 3, 40);
+        List<Integer> gaps = new ArrayList<>();
+        int[] placed = {0}, last = {0}, tick = {0};
+        s.run(mc -> {
+                mc.player.setYRot(0);
+                mc.player.setXRot(80);
+                mc.options.keyShift.setDown(true);
+            })
+            .waitTicks(10)
+            .run(mc -> {
+                mc.options.keyDown.setDown(true);
+                mc.options.keyUse.setDown(true);
+            })
+            .capture("refill-mp-bridge", 1);
+        s.steps.add(mc -> {
+            tick[0]++;
+            int n = 0;
+            while (mc.level.getBlockState(new BlockPos(0, -57, -1 - n)).is(Blocks.STONE)) n++;
+            if (n > placed[0]) {
+                if (placed[0] > 0) gaps.add(tick[0] - last[0]);
+                last[0] = tick[0];
+                placed[0] = n;
+            }
+            return n >= 14 || tick[0] >= 400;
+        });
+        s.run(mc -> {
+                mc.options.keyUse.setDown(false);
+                mc.options.keyDown.setDown(false);
+            })
+            .run(mc -> io.github.profetgit.tidypockets.TidyPockets.LOG.info("RF_GAPS bridge placed={} gaps={}", placed[0], gaps));
+        refillEnd(s, "bridge");
+
+        refillStage(s, "row", 1, 10);
+        List<Integer> rowGaps = new ArrayList<>();
+        int[] done = {0}, rowLast = {0}, rowTick = {0};
+        s.run(mc -> mc.options.keyShift.setDown(true)).waitTicks(5)
+            .run(mc -> {
+                aimAtCell(mc, 0);
+            })
+            .waitTicks(3)
+            .run(mc -> mc.options.keyUse.setDown(true));
+        s.steps.add(mc -> {
+            rowTick[0]++;
+            while (done[0] < 15 && mc.level.getBlockState(rowCell(done[0]).above()).is(Blocks.STONE)) {
+                if (done[0] > 0) rowGaps.add(rowTick[0] - rowLast[0]);
+                rowLast[0] = rowTick[0];
+                done[0]++;
+            }
+            if (done[0] < 15) aimAtCell(mc, done[0]);
+            return done[0] >= 15 || rowTick[0] >= 300;
+        });
+        s.run(mc -> mc.options.keyUse.setDown(false))
+            .run(mc -> io.github.profetgit.tidypockets.TidyPockets.LOG.info("RF_GAPS row placed={} gaps={}", done[0], rowGaps));
+        s.check("refill-mp row: held use placed all 15, none dropped", mc -> done[0] == 15 && rowGaps.stream().allMatch(g -> g == 4)
+            ? null : "placed " + done[0] + " gaps " + rowGaps);
+        refillEnd(s, "row");
+
+        refillStage(s, "chest", 1, 40);
+        s.run(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, topOf(new BlockPos(0, -60, 2))));
+        refillEnd(s, "chest");
+
+        refillStage(s, "spam", 2, 40);
+        for (int i = 0; i < 4; i++) {
+            int cell = i;
+            s.run(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, topOf(rowCell(cell)))).waitTicks(2);
+        }
+        s.waitTicks(40)
+            .check("refill-mp spam: the refilled stack stays in the hotbar, spares untouched", mc -> {
+                Inventory inv = mc.player.getInventory();
+                return inv.getItem(0).getCount() >= 36 && inv.getItem(9).getCount() == 2 && inv.getItem(10).getCount() == 2
+                    && inv.getItem(11).isEmpty() ? null : dump(mc);
+            })
+            .run(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)))
+            .waitTicks(10)
+            .capture("refill-mp-spam-inventory", 1)
+            .waitTicks(5)
+            .run(mc -> mc.gui.setScreen(null));
+        refillEnd(s, "spam");
+
+        s.run(Scenarios::writeRefillPack);
+        refillStage(s, "third", 1, 40);
+        s.run(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, topOf(new BlockPos(0, -61, 2))))
+            .waitTicks(40)
+            .check("refill-mp third: a server-side refill of the same stack still ends in the hotbar", mc -> {
+                String a = inv(mc, 0, Items.STONE, 40);
+                return a != null ? a : inv(mc, 11, null, 0);
+            });
+        refillEnd(s, "third");
+
+        refillStage(s, "protected", 1, 40);
+        s.run(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, topOf(new BlockPos(0, -61, 2))));
+        refillEnd(s, "protected");
+        s.run(mc -> mc.options.keyShift.setDown(false));
+        return s;
+    }
+
+    private static BlockPos rowCell(int i) {
+        return new BlockPos(new int[] {-2, 2, -1, 1, 0}[i % 5], -61, 3 - i / 5);
+    }
+
+    private static void aimAtCell(Minecraft mc, int i) {
+        Vec3 d = Vec3.atCenterOf(rowCell(i)).add(0, 0.5, 0).subtract(mc.player.getEyePosition());
+        mc.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+    }
+
+    private static void refillStage(Script s, String name, int first, int spare) {
+        s.run(mc -> io.github.profetgit.tidypockets.TidyPockets.LOG.info("RF_STAGE {}", name))
+            .until(name + " items from the server", 600, mc -> mc.player.getInventory().getItem(0).getCount() == first
+                && mc.player.getInventory().getItem(11).getCount() == spare
+                && mc.level.getBlockState(new BlockPos(5, -60, 5)).is(marker(name)))
+            .run(mc -> mc.player.getInventory().setSelectedSlot(0))
+            .waitTicks(20);
+    }
+
+    private static Block marker(String name) {
+        return switch (name) {
+            case "bridge" -> Blocks.OAK_PLANKS;
+            case "row" -> Blocks.SPRUCE_PLANKS;
+            case "chest" -> Blocks.BIRCH_PLANKS;
+            case "spam" -> Blocks.JUNGLE_PLANKS;
+            case "third" -> Blocks.CHERRY_PLANKS;
+            default -> Blocks.ACACIA_PLANKS;
+        };
+    }
+
+    private static void refillEnd(Script s, String name) {
+        s.waitTicks(60)
+            .run(mc -> io.github.profetgit.tidypockets.TidyPockets.LOG.info("RF_END {} {}", name, dump(mc)))
+            .capture("refill-mp-" + name, 1)
+            .waitTicks(40);
+    }
+
+    /** Something else on the server refills the hand first: a datapack that moves the same stack in as the block is placed. */
+    private static void writeRefillPack(Minecraft mc) {
+        try {
+            java.nio.file.Path pack = mc.gameDirectory.toPath().toAbsolutePath().normalize().resolveSibling("server/world/datapacks/tp_refill");
+            java.nio.file.Path data = pack.resolve("data/tptest");
+            java.nio.file.Files.createDirectories(data.resolve("advancement"));
+            java.nio.file.Files.createDirectories(data.resolve("function"));
+            java.nio.file.Files.writeString(pack.resolve("pack.mcmeta"),
+                "{\"pack\":{\"description\":\"refill\",\"min_format\":88,\"max_format\":200}}");
+            java.nio.file.Files.writeString(data.resolve("advancement/refill.json"),
+                "{\"criteria\":{\"p\":{\"trigger\":\"minecraft:placed_block\"}},\"rewards\":{\"function\":\"tptest:refill\"}}");
+            java.nio.file.Files.writeString(data.resolve("function/refill.mcfunction"),
+                "advancement revoke @s only tptest:refill\n"
+                    + "execute if items entity @s weapon.mainhand stone[count=1] run function tptest:move\n");
+            java.nio.file.Files.writeString(data.resolve("function/move.mcfunction"),
+                "item replace entity @s weapon.mainhand from entity @s inventory.2\nitem replace entity @s inventory.2 with air\n");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** Quick stack: a key press, the inventory button, a trapped chest, a barrel, a locked slot, an abort. */
@@ -809,6 +967,235 @@ final class Scenarios {
             .check("recipebook: button follows the panel when the book closes", Scenarios::buttonsFollowScreen)
             .run(mc -> mc.gui.setScreen(null));
         return s;
+    }
+
+    /** Menu classes of its own, so {@link Inv#isStorage} reads them as a mod's. */
+    private static final class FakeMenu extends AbstractContainerMenu {
+        FakeMenu() {
+            super(null, 0);
+        }
+
+        FakeMenu slot(Slot slot) {
+            addSlot(slot);
+            return this;
+        }
+
+        FakeMenu grid(Container c, int from, int cols, int rows, int x, int y) {
+            for (int i = 0; i < cols * rows; i++) slot(plainSlot(c, from + i, x + i % cols * 18, y + i / cols * 18));
+            return this;
+        }
+
+        @Override
+        public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int index) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+            return true;
+        }
+    }
+
+    private static Slot plainSlot(Container c, int index, int x, int y) {
+        //? if <26.4 {
+        return new Slot(c, index, x, y);
+        //?} else {
+        /*return new Slot(c, index, x, y, Slot.Section.CONTAINER);
+        *///?}
+    }
+
+    private static void fakeMenu(Script s, String name, boolean storage, java.util.function.Function<Minecraft, FakeMenu> menu) {
+        s.check("modded: " + name + (storage ? " is storage" : " is not storage"),
+            mc -> Inv.isStorage(menu.apply(mc)) == storage ? null : "isStorage " + !storage);
+    }
+
+    private static void fakeMenus(Script s) {
+        fakeMenu(s, "9x3 grid", true, mc -> new FakeMenu().grid(new SimpleContainer(27), 0, 9, 3, 8, 18));
+        fakeMenu(s, "14x9 grid with the player inventory", true, mc -> new FakeMenu().grid(new SimpleContainer(126), 0, 14, 9, 8, 18)
+            .grid(mc.player.getInventory(), 9, 9, 3, 53, 194));
+        fakeMenu(s, "three-slot machine", false, mc -> new FakeMenu().grid(new SimpleContainer(3), 0, 1, 3, 56, 17));
+        fakeMenu(s, "3x3 machine grid", false, mc -> new FakeMenu().grid(new SimpleContainer(9), 0, 3, 3, 62, 17));
+        fakeMenu(s, "27 slots in an irregular layout", false, mc -> new FakeMenu().grid(new SimpleContainer(27), 0, 9, 2, 8, 18)
+            .grid(new SimpleContainer(27), 18, 9, 1, 8, 62));
+        fakeMenu(s, "grid plus upgrade slots", false, mc -> {
+            SimpleContainer c = new SimpleContainer(31);
+            return new FakeMenu().grid(c, 0, 9, 3, 8, 18).grid(c, 27, 1, 4, 180, 18);
+        });
+        fakeMenu(s, "grid over two containers", false, mc -> new FakeMenu().grid(new SimpleContainer(18), 0, 9, 2, 8, 18)
+            .grid(new SimpleContainer(9), 0, 9, 1, 8, 54));
+        fakeMenu(s, "grid in a result container", false, mc -> new FakeMenu().grid(new net.minecraft.world.inventory.ResultContainer() {
+            @Override
+            public int getContainerSize() {
+                return 27;
+            }
+        }, 0, 9, 3, 8, 18));
+        fakeMenu(s, "grid with oversized slots", false, mc -> {
+            FakeMenu m = new FakeMenu();
+            SimpleContainer c = new SimpleContainer(27);
+            for (int i = 0; i < 27; i++) {
+            //? if <26.4 {
+            m.slot(new Slot(c, i, 8 + i % 9 * 18, 18 + i / 9 * 18) {
+            //?} else {
+            /*m.slot(new Slot(c, i, 8 + i % 9 * 18, 18 + i / 9 * 18, Slot.Section.CONTAINER) {
+            *///?}
+                @Override
+                public int getMaxStackSize() {
+                    return 1000;
+                }
+            });
+            }
+            return m;
+        });
+    }
+
+    private static List<Slot> boxSlots(Minecraft mc) {
+        List<Slot> out = new ArrayList<>();
+        for (Slot sl : mc.player.containerMenu.slots) if (sl.container != mc.player.getInventory()) out.add(sl);
+        return out;
+    }
+
+    private static List<net.minecraft.client.gui.components.AbstractWidget> modWidgets(Minecraft mc) {
+        List<net.minecraft.client.gui.components.AbstractWidget> out = new ArrayList<>();
+        for (var child : mc.gui.screen().children()) {
+            if (child instanceof net.minecraft.client.gui.components.ImageButton b
+                && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().startsWith("tidypockets.button.")) out.add(b);
+        }
+        return out;
+    }
+
+    private static String modLayout(Minecraft mc) {
+        AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) mc.gui.screen();
+        var buttons = modWidgets(mc);
+        if (buttons.size() != 4) return buttons.size() + " of 4 buttons on " + mc.gui.screen().getClass().getName();
+        int left = a.tidypockets$left(), top = a.tidypockets$top(), width = a.tidypockets$width();
+        for (int i = 0; i < 4; i++) {
+            var b = buttons.get(i);
+            if (b.getX() != left + width - 18 - 12 * i || b.getY() != top + 4) {
+                return "button " + i + " at " + b.getX() + "," + b.getY() + " panel " + left + "," + top + " width " + width;
+            }
+            for (Slot sl : mc.player.containerMenu.slots) {
+                int sx = left + sl.x - 1, sy = top + sl.y - 1;
+                if (b.getX() < sx + 18 && b.getX() + 11 > sx && b.getY() < sy + 18 && b.getY() + 11 > sy) return "button " + i + " covers a slot at " + sl.x + "," + sl.y;
+            }
+        }
+        for (Slot sl : mc.player.containerMenu.slots) {
+            if (sl.x < 0 || sl.x + 16 > width) return "panel width " + width + " does not hold the slot at " + sl.x;
+        }
+        return null;
+    }
+
+    private static void modServerView(Script s, BlockPos[] pos) {
+        s.server(server -> {
+            Container c = (Container) server.overworld().getBlockEntity(pos[0]);
+            List<ItemStack> view = new ArrayList<>();
+            for (int i = 0; i < c.getContainerSize(); i++) view.add(c.getItem(i).copy());
+            serverView = view;
+        });
+    }
+
+    /** A mod's storage block (-Dtidypockets.selftest.block=mod:id, the mod added to the run): buttons, sort, moves, search. */
+    static Script buildModded() {
+        Script s = new Script();
+        createWorld(s);
+        fakeMenus(s);
+        String block = System.getProperty("tidypockets.selftest.block", "");
+        if (block.isEmpty()) return s;
+        BlockPos[] pos = new BlockPos[1];
+        int[] far = {0};
+        resetInventory(s, inv -> {
+            inv.setItem(10, new ItemStack(Items.STONE, 20));
+            inv.setItem(11, new ItemStack(Items.DIRT, 5));
+            inv.setItem(14, new ItemStack(Items.APPLE, 4));
+            inv.setItem(0, new ItemStack(Items.STONE, 30));
+        });
+        s.server(server -> {
+                ServerPlayer p = player(server);
+                ServerLevel level = server.overworld();
+                pos[0] = p.blockPosition().offset(2, 0, -2);
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+                    "setblock " + pos[0].getX() + " " + pos[0].getY() + " " + pos[0].getZ() + " " + block);
+                Container c = (Container) level.getBlockEntity(pos[0]);
+                fill(c, 0, c.getContainerSize(), 31, 0.6, false);
+                c.setItem(0, new ItemStack(Items.STONE, 1));
+                c.setItem(c.getContainerSize() - 1, new ItemStack(Items.DIRT, 1));
+                p.openMenu(level.getBlockState(pos[0]).getMenuProvider(level, pos[0]));
+            })
+            .until("modded storage screen", 200, mc -> mc.gui.screen() instanceof AbstractContainerScreen<?> && !boxSlots(mc).isEmpty())
+            .waitTicks(20)
+            .capture("modded-open", 1)
+            .waitTicks(5)
+            .check("modded: buttons on the panel, no slot covered", Scenarios::modLayout)
+            .run(mc -> {
+                List<Slot> slots = boxSlots(mc);
+                expected = ClickPlanner.plan(StackKeys.read(slots), new boolean[slots.size()]).target();
+                totalsBefore = totals(slots);
+                contentPacketsReset();
+                pressButton(mc, "sort");
+            })
+            .waitTicks(20);
+        modServerView(s, pos);
+        s.check("modded: sort button lays the grid out", mc -> Arrays.equals(StackKeys.read(boxSlots(mc)), expected) ? null : "layout differs from plan")
+            .check("modded: sort conserves items", mc -> totals(boxSlots(mc)).equals(totalsBefore) ? null : "totals changed")
+            .check("modded: sort, server agrees", mc -> compareServer(boxSlots(mc), serverView))
+            .check("modded: sort, no resync", mc -> SelfTest.contentPackets == 0 ? null : SelfTest.contentPackets + " full resyncs")
+            .capture("modded-sorted", 1)
+            .waitTicks(5)
+            .run(mc -> pressButton(mc, "deposit"))
+            .waitTicks(20)
+            .check("modded: deposit moves matching stacks only", mc -> {
+                Inventory inv = mc.player.getInventory();
+                return inv.getItem(10).isEmpty() && inv.getItem(11).isEmpty() && inv.getItem(14).getCount() == 4 && inv.getItem(0).getCount() == 30
+                    ? null : "main 10=" + inv.getItem(10) + " 11=" + inv.getItem(11) + " 14=" + inv.getItem(14);
+            })
+            .run(mc -> pressButton(mc, "restock"))
+            .waitTicks(20)
+            .check("modded: restock tops up the hotbar", mc -> mc.player.getInventory().getItem(0).getCount() == 64 ? null
+                : "hotbar 0 = " + mc.player.getInventory().getItem(0));
+        modServerView(s, pos);
+        s.check("modded: deposit and restock, server agrees", mc -> compareServer(boxSlots(mc), serverView))
+            .run(mc -> scroll(mc, playerSlot(mc, 14), -1, true))
+            .waitTicks(10)
+            .check("modded: wheel moves a stack into the storage", mc -> mc.player.getInventory().getItem(14).isEmpty()
+                && count(boxSlots(mc), Items.APPLE) == 4 ? null : "apple stayed: " + mc.player.getInventory().getItem(14))
+            .run(mc -> {
+                Slot slot = farthest(boxSlots(mc));
+                far[0] = slot.index;
+                scroll(mc, slot, -1, true);
+            })
+            .waitTicks(10)
+            .check("modded: wheel moves a stack out of the far column", mc -> mc.player.containerMenu.getSlot(far[0]).hasItem()
+                ? "still " + mc.player.containerMenu.getSlot(far[0]).getItem() : null);
+        modServerView(s, pos);
+        s.check("modded: wheel moves, server agrees", mc -> compareServer(boxSlots(mc), serverView))
+            .run(mc -> {
+                pressButton(mc, "search");
+                if (mc.gui.screen().getFocused() instanceof net.minecraft.client.gui.components.EditBox box) box.setValue("torch");
+            })
+            .waitTicks(5)
+            .check("modded: search box opens on screen", mc -> {
+                if (!"torch".equals(io.github.profetgit.tidypockets.tools.ContainerTools.query((AbstractContainerScreen<?>) mc.gui.screen()))) return "no query";
+                return mc.gui.screen().getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.getY() >= 0 ? null : "box off screen";
+            })
+            .capture("modded-search", 1)
+            .waitTicks(5)
+            .run(mc -> pressButton(mc, "search"))
+            .run(mc -> {
+                Slot first = boxSlots(mc).get(0);
+                expected = ClickPlanner.plan(StackKeys.read(boxSlots(mc)), new boolean[boxSlots(mc).size()]).target();
+                click(mc, first, MIDDLE);
+            })
+            .waitTicks(20)
+            .check("modded: middle click sorts", mc -> Arrays.equals(StackKeys.read(boxSlots(mc)), expected) ? null : "layout differs from plan")
+            .run(mc -> mc.player.closeContainer())
+            .waitTicks(5);
+        return s;
+    }
+
+    private static Slot farthest(List<Slot> slots) {
+        Slot far = null;
+        for (Slot sl : slots) if (sl.hasItem() && (far == null || sl.x > far.x)) far = sl;
+        return far;
     }
 
     /** With other inventory and recipe mods installed: sorting still works, overlaps are switched off, overlays stay put. */

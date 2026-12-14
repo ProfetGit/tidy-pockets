@@ -5,12 +5,14 @@
   "props": {
     "tidypockets.selftest.mode": "{mode}",
     "tidypockets.ui.gs": "{gs}",
+    "tidypockets.selftest.block": "{block}",
     "tidypockets.selftest.pvdense": "{pvdense}"
   },
   "defaults": {
     "mode": "full",
     "gs": "2",
-    "pvdense": "false"
+    "pvdense": "false",
+    "block": ""
   },
   "fabric_api": true,
   "width": 1280,
@@ -180,6 +182,385 @@
   },
   "mp": {
     "cases": {
+      "refill_lat": {
+        "server": "vanilla",
+        "properties": {
+          "spawn-protection": "16"
+        },
+        "clients": [
+          {
+            "user": "PocketTester",
+            "role": "pilot",
+            "seconds": 200,
+            "vars": {
+              "mode": "mp-refill"
+            },
+            "latency_ms": 150
+          }
+        ],
+        "steps": [
+          {
+            "wait": "PocketTester joined the game",
+            "timeout": 120,
+            "sleep": 1,
+            "send": [
+              "gamerule advance_time false",
+              "time set 6000",
+              "gamerule spawn_monsters false",
+              "gamerule spawn_mobs false"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE bridge",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 oak_planks",
+              "setblock 0 -57 0 stone",
+              "tp PocketTester 0.5 -56 0.5 0 80",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 3",
+              "item replace entity PocketTester inventory.0 with stone 4",
+              "item replace entity PocketTester inventory.1 with stone 4",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END bridge ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE row",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 spruce_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 1",
+              "item replace entity PocketTester inventory.0 with stone 1",
+              "item replace entity PocketTester inventory.1 with stone 4",
+              "item replace entity PocketTester inventory.2 with stone 10"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END row ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE chest",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 birch_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "setblock 0 -60 2 chest",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 1",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END chest ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE spam",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 jungle_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 2",
+              "item replace entity PocketTester inventory.0 with stone 2",
+              "item replace entity PocketTester inventory.1 with stone 2",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END spam ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE third",
+            "timeout": 150,
+            "send": [
+              "reload"
+            ]
+          },
+          {
+            "sleep": 5,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 cherry_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 1",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END third ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE protected",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 acacia_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "setworldspawn 0 -60 0",
+              "op SomebodyElse",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 1",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END protected ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          }
+        ],
+        "checks": [
+          {
+            "name": "server/clean_clicks",
+            "absent": "Kicked|[Ii]nvalid (container|click)|Ignoring click|out of sync"
+          }
+        ]
+      },
+      "refill": {
+        "server": "vanilla",
+        "properties": {
+          "spawn-protection": "16"
+        },
+        "clients": [
+          {
+            "user": "PocketTester",
+            "role": "pilot",
+            "seconds": 200,
+            "vars": {
+              "mode": "mp-refill"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "wait": "PocketTester joined the game",
+            "timeout": 120,
+            "sleep": 1,
+            "send": [
+              "gamerule advance_time false",
+              "time set 6000",
+              "gamerule spawn_monsters false",
+              "gamerule spawn_mobs false"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE bridge",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 oak_planks",
+              "setblock 0 -57 0 stone",
+              "tp PocketTester 0.5 -56 0.5 0 80",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 3",
+              "item replace entity PocketTester inventory.0 with stone 4",
+              "item replace entity PocketTester inventory.1 with stone 4",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END bridge ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE row",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 spruce_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 1",
+              "item replace entity PocketTester inventory.0 with stone 1",
+              "item replace entity PocketTester inventory.1 with stone 4",
+              "item replace entity PocketTester inventory.2 with stone 10"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END row ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE chest",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 birch_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "setblock 0 -60 2 chest",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 1",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END chest ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE spam",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 jungle_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 2",
+              "item replace entity PocketTester inventory.0 with stone 2",
+              "item replace entity PocketTester inventory.1 with stone 2",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END spam ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE third",
+            "timeout": 150,
+            "send": [
+              "reload"
+            ]
+          },
+          {
+            "sleep": 5,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 cherry_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 1",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END third ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_STAGE protected",
+            "timeout": 150,
+            "send": [
+              "kill @e[type=item]",
+              "fill -4 -60 -16 4 -55 4 air",
+              "setblock 5 -60 5 acacia_planks",
+              "tp PocketTester 0.5 -60 0.5 0 0",
+              "setworldspawn 0 -60 0",
+              "op SomebodyElse",
+              "clear PocketTester",
+              "gamemode survival PocketTester",
+              "item replace entity PocketTester hotbar.0 with stone 1",
+              "item replace entity PocketTester inventory.2 with stone 40"
+            ]
+          },
+          {
+            "client": "pilot",
+            "wait": "RF_END protected ",
+            "timeout": 150,
+            "send": [
+              "data get entity PocketTester Inventory"
+            ]
+          }
+        ],
+        "checks": [
+          {
+            "name": "server/clean_clicks",
+            "absent": "Kicked|[Ii]nvalid (container|click)|Ignoring click|out of sync"
+          }
+        ]
+      },
       "quickstack_lat": {
         "server": "vanilla",
         "clients": [

@@ -494,15 +494,15 @@ public final class Compat {
         //?}
         //? if >=1.20.2 <1.21.2 {
         /*boolean handled = screen.mouseScrolled(x, y, sx, sy);
-        if (!handled && screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
-            handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAt(c, x, y, sy);
+        if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
+            handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAfter(c, handled, x, y, sy);
         }
         return handled;
         *///?}
         //? if <1.20.2 {
         /*boolean handled = screen.mouseScrolled(x, y, sy);
-        if (!handled && screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
-            handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAt(c, x, y, sy);
+        if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
+            handled = io.github.profetgit.tidypockets.mouse.MouseTweaks.scrolledAfter(c, handled, x, y, sy);
         }
         return handled;
         *///?}

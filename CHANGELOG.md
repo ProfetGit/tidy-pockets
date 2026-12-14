@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.2 — 2026-12-14
+
+- **Fixed: on a laggy server, quickly placing blocks could make Refill send the stack it had just put in your hand back into your inventory.**
+
+## 1.4.1 — 2026-12-14
+
+- **Fixed: the sort, deposit, restock and search buttons now show up on modded storage chests, such as Iron Chests, and work there too, including the wide ones.** Machines and other modded screens that are not a plain storage grid get no buttons.
+
 ## 1.4.0 — 2026-12-09
 
 - **Runs on Minecraft 26.4 (Fabric and NeoForge).** Everything works there as on 26.3: sorting, the animations, slot locks, the palette, Quick stack, the container buttons and search, and the settings screen. Forge for 26.4 follows when the loader is out.

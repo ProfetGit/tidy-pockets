@@ -58,6 +58,16 @@ public final class MouseTweaks {
             io.github.profetgit.tidypockets.Compat.shiftDown());
     }
 
+    /**
+     * The wheel before 1.21.2, after the screen's own handling. A mod's screen can claim every scroll (LibGui does), so
+     * on its storage grid the shortcut still gets a turn.
+     */
+    public static boolean scrolledAfter(AbstractContainerScreen<?> screen, boolean handled, double x, double y, double scrollY) {
+        AbstractContainerMenu menu = screen.getMenu();
+        if (handled && (Inv.isVanillaStorage(menu) || !Inv.isStorage(menu))) return true;
+        return scrolledAt(screen, x, y, scrollY) || handled;
+    }
+
     public static boolean scrolled(AbstractContainerScreen<?> screen, Slot hovered, double scrollY, boolean shift) {
         TidyConfig cfg = TidyConfig.get();
         if (!cfg.wheelMove || scrollY == 0 || hovered == null || !usable(screen) || Creative.tab(screen) == Creative.Tab.ITEMS) return false;
